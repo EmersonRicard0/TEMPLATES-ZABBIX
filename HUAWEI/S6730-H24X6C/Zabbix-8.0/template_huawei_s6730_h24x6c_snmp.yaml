@@ -1,0 +1,1690 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 36bff6c29af64692839d077febfc7079
+      name: 'Templates/Network devices'
+  templates:
+    - uuid: d000e8747a1343618edfd0f58e476dbd
+      template: 'Huawei S6730-H24X6C by SNMP'
+      name: 'Huawei S6730-H24X6C by SNMP'
+      description: |
+        Template unificado e autonomo para Zabbix 8.0.
+
+        Validado por SNMP walk em um Huawei S6730-H24X6C com VRP
+        V200R022C00SPC500 e sysObjectID 1.3.6.1.4.1.2011.2.23.667.
+
+        Monitora disponibilidade, sistema, CPU, memoria, temperatura, interfaces,
+        fontes, capacidade de energia, ventoinhas e transceptores opticos com
+        limites DDM informados por cada modulo.
+
+        Os OIDs numericos eliminam a necessidade de instalar MIBs no servidor.
+        Nao requer outro template vinculado e nao contem endereco IP nem comunidade SNMP.
+
+        Observacao importante para este firmware: hwEntityOpticalRxPower e
+        hwEntityOpticalTxPower retornam microwatts, apesar da descricao da MIB.
+        O preprocessing converte esses valores para dBm usando 10*log10(uW/1000).
+      vendor:
+        name: ITManage
+        version: 8.0-3
+      groups:
+        - name: 'Templates/Network devices'
+      items:
+        - uuid: 4ecf65a53bee4ee3887c1eb333a8f8a0
+          name: 'ICMP ping'
+          type: SIMPLE
+          key: icmpping
+          valuemap:
+            name: 'Service state'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 5776eecc175b48949c0d36a5d36ab832
+              expression: 'max(/Huawei S6730-H24X6C by SNMP/icmpping,#3)=0'
+              name: 'Huawei S6730: Indisponível por ICMP'
+              priority: HIGH
+              description: 'As três últimas verificações ICMP falharam.'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 8a678d0d1c5547acab63bf4280e4b2bc
+          name: 'ICMP loss'
+          type: SIMPLE
+          key: icmppingloss
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 4af0f26a531745e09ae0d50536ad4220
+              expression: 'min(/Huawei S6730-H24X6C by SNMP/icmppingloss,5m)>{$ICMP.LOSS.WARN} and min(/Huawei S6730-H24X6C by SNMP/icmppingloss,5m)<100'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/icmppingloss,5m)<{$ICMP.LOSS.WARN}-5'
+              name: 'Huawei S6730: Perda de pacotes ICMP elevada'
+              opdata: 'Perda: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Huawei S6730: Indisponível por ICMP'
+                  expression: 'max(/Huawei S6730-H24X6C by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: scope
+                  value: performance
+        - uuid: 042735aed748455fb509b537a9ce7888
+          name: 'ICMP response time'
+          type: SIMPLE
+          key: icmppingsec
+          value_type: FLOAT
+          units: s
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: eb9cc9df6bd54ace80424ca3db9b3f4b
+              expression: 'avg(/Huawei S6730-H24X6C by SNMP/icmppingsec,5m)>{$ICMP.RESPONSE.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/icmppingsec,5m)<{$ICMP.RESPONSE.WARN}*0.8'
+              name: 'Huawei S6730: Tempo de resposta ICMP elevado'
+              opdata: 'Latência: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Huawei S6730: Indisponível por ICMP'
+                  expression: 'max(/Huawei S6730-H24X6C by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: performance
+        - uuid: 9ac4c7dfdbdf4c1eb301fc1624e7954f
+          name: 'System description'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.1.0]'
+          key: huawei.s6730.system.description
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+        - uuid: cb302d436ed9410297094add8ef0c0df
+          name: 'System object ID'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.2.0]'
+          key: huawei.s6730.system.objectid
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+        - uuid: 8feafb49170541e7a7b41712bdc3bcec
+          name: 'System name'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.5.0]'
+          key: huawei.s6730.system.name
+          delay: 15m
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: ee991f1194b549698bd346fb056a72ab
+              expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.name,#1)<>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.name,#2) and length(last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.name))>0'
+              name: 'Huawei S6730: Nome do sistema foi alterado'
+              priority: INFO
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 5e53b9d0d3b84f6dbf0a822a51462958
+          name: 'System uptime'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.3.0]'
+          key: huawei.s6730.system.uptime
+          delay: 3m
+          units: uptime
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: ca5eb60888224219a8a4277cfc3ef61f
+              expression: 'change(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.uptime)<0'
+              name: 'Huawei S6730: Equipamento foi reiniciado'
+              priority: WARNING
+              description: 'O contador de uptime SNMP foi reiniciado.'
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 9482f628c12640128da291bdd3fd0282
+          name: 'SNMP agent availability'
+          type: INTERNAL
+          key: 'zabbix[host,snmp,available]'
+          valuemap:
+            name: 'Zabbix host availability'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 1da0a332d17344fe880cc77cb133d009
+              expression: 'max(/Huawei S6730-H24X6C by SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0'
+              name: 'Huawei S6730: Sem coleta de dados SNMP'
+              priority: WARNING
+              dependencies:
+                - name: 'Huawei S6730: Indisponível por ICMP'
+                  expression: 'max(/Huawei S6730-H24X6C by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 5487c09ac19340a2a65d3159510485c6
+          name: 'System contact'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.4.0]'
+          key: huawei.s6730.system.contact
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+        - uuid: 8c1c2f63837d42fb9f6f58b88fe89f85
+          name: 'System location'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.6.0]'
+          key: huawei.s6730.system.location
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+        - uuid: 83293d0d600c46da991c49fd39f0a05e
+          name: 'System power: Total capacity'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.14.1.2.0]'
+          key: huawei.s6730.system.power.total
+          delay: 1h
+          units: W
+          description: 'Total power capacity reported by hwSystemPowerTotalPower.'
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: power
+        - uuid: a5929192d2ee42109784b48265d237fe
+          name: 'System power: Used capacity'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.14.1.3.0]'
+          key: huawei.s6730.system.power.used
+          delay: 3m
+          units: W
+          description: 'Power capacity allocated by the chassis, reported by hwSystemPowerUsedPower.'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: d887e449e86f46599a4d37ee07ec34a0
+              expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)>0 and min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100>{$SYSTEM.POWER.UTIL.CRIT}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100<{$SYSTEM.POWER.UTIL.CRIT}-{$SYSTEM.POWER.UTIL.HYSTERESIS}'
+              name: 'Huawei S6730: Utilização da capacidade de energia está crítica'
+              event_name: 'Huawei S6730: Utilização da capacidade de energia acima de {$SYSTEM.POWER.UTIL.CRIT}%'
+              opdata: 'Utilizado: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: capacity
+            - uuid: dd3cfab34b2a457a8750960890937db7
+              expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)>0 and min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100>{$SYSTEM.POWER.UTIL.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100<{$SYSTEM.POWER.UTIL.WARN}-{$SYSTEM.POWER.UTIL.HYSTERESIS}'
+              name: 'Huawei S6730: Utilização da capacidade de energia está elevada'
+              event_name: 'Huawei S6730: Utilização da capacidade de energia acima de {$SYSTEM.POWER.UTIL.WARN}%'
+              opdata: 'Utilizado: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Huawei S6730: Utilização da capacidade de energia está crítica'
+                  expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)>0 and min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100>{$SYSTEM.POWER.UTIL.CRIT}'
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.used,5m)/last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.system.power.total)*100<{$SYSTEM.POWER.UTIL.CRIT}-{$SYSTEM.POWER.UTIL.HYSTERESIS}'
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 657d6567de384688a7971a7c08de8d09
+          name: 'System power: Remaining capacity'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.14.1.4.0]'
+          key: huawei.s6730.system.power.remaining
+          delay: 3m
+          units: W
+          description: 'Remaining power capacity reported by hwSystemPowerRemainPower.'
+          tags:
+            - tag: component
+              value: power
+      discovery_rules:
+        - uuid: e6d4c332ab17449d94ad3ffd711109aa
+          name: 'Processing board discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#ENT_NAME},1.3.6.1.2.1.47.1.1.1.1.7]'
+          key: huawei.s6730.health.discovery
+          delay: 1h
+          filter:
+            conditions:
+              - macro: '{#ENT_NAME}'
+                value: '^MPU.*'
+          description: 'Discovers the main processing board for CPU, memory and temperature monitoring.'
+          item_prototypes:
+            - uuid: 00c2b4d051f241a0857458f8a76ac98d
+              name: '{#ENT_NAME}: CPU utilization'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.1.1.5.{#SNMPINDEX}]'
+              key: 'huawei.s6730.cpu.util[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: '%'
+              tags:
+                - tag: component
+                  value: cpu
+              trigger_prototypes:
+                - uuid: ccbd806e13034b77b383c3fbdda00459
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)>{$CPU.UTIL.CRIT}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)<{$CPU.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Utilização de CPU crítica'
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: 046c4b4984d84967a8b99a6aed53139d
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)>{$CPU.UTIL.WARN}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)<{$CPU.UTIL.WARN}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Utilização de CPU elevada'
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: {#ENT_NAME}: Utilização de CPU crítica'
+                      expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)>{$CPU.UTIL.CRIT}'
+                      recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.cpu.util[{#SNMPINDEX}],5m)<{$CPU.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: a3e98d96825f494e89ad1a34e649b0ab
+              name: '{#ENT_NAME}: Memory utilization'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.1.1.7.{#SNMPINDEX}]'
+              key: 'huawei.s6730.memory.util[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: '%'
+              tags:
+                - tag: component
+                  value: memory
+              trigger_prototypes:
+                - uuid: 8e6da7a6a08c49618b0951f37084f60c
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)>{$MEMORY.UTIL.CRIT}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)<{$MEMORY.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Utilização de memória crítica'
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: 4465f09beb7f48b5a0b6e31800e958fd
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)>{$MEMORY.UTIL.WARN}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)<{$MEMORY.UTIL.WARN}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Utilização de memória elevada'
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: {#ENT_NAME}: Utilização de memória crítica'
+                      expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)>{$MEMORY.UTIL.CRIT}'
+                      recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.memory.util[{#SNMPINDEX}],5m)<{$MEMORY.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 2c7c67d145164d989f600bde4b4b3dde
+              name: '{#ENT_NAME}: Temperature'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.1.1.11.{#SNMPINDEX}]'
+              key: 'huawei.s6730.temperature[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: °C
+              tags:
+                - tag: component
+                  value: temperature
+              trigger_prototypes:
+                - uuid: 72bc755758c64ff3b2429f2e90a9ed23
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)>{$TEMP.CRIT}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)<{$TEMP.CRIT}-{$TEMP.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Temperatura crítica'
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: f7bd11c2d6994463b1d6918a1d3f06f8
+                  expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)>{$TEMP.WARN}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)<{$TEMP.WARN}-{$TEMP.HYSTERESIS}'
+                  name: 'Huawei S6730: {#ENT_NAME}: Temperatura elevada'
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: {#ENT_NAME}: Temperatura crítica'
+                      expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)>{$TEMP.CRIT}'
+                      recovery_expression: 'max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.temperature[{#SNMPINDEX}],5m)<{$TEMP.CRIT}-{$TEMP.HYSTERESIS}'
+                  tags:
+                    - tag: scope
+                      value: performance
+        - uuid: 7215826832974be0b037935d12d7f504
+          name: 'Network interface discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#IFNAME},1.3.6.1.2.1.31.1.1.1.1,{#IFDESCR},1.3.6.1.2.1.2.2.1.2,{#IFALIAS},1.3.6.1.2.1.31.1.1.1.18,{#IFTYPE},1.3.6.1.2.1.2.2.1.3,{#IFADMINSTATUS},1.3.6.1.2.1.2.2.1.7,{#IFOPERSTATUS},1.3.6.1.2.1.2.2.1.8]'
+          key: huawei.s6730.interface.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: '{$IF.NAME.MATCHES}'
+              - macro: '{#IFNAME}'
+                value: '{$IF.NAME.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+              - macro: '{#IFTYPE}'
+                value: '{$IF.TYPE.MATCHES}'
+              - macro: '{#IFTYPE}'
+                value: '{$IF.TYPE.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          description: 'Discovers IF-MIB interfaces. The supplied walk contains 76 interfaces.'
+          item_prototypes:
+            - uuid: 9d819bb61f424daa8d56f72db9ab17ae
+              name: 'Interface {#IFNAME}: Alias'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.31.1.1.1.18.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.alias[{#SNMPINDEX}]'
+              delay: 1h
+              trends: '0'
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 9b9e411e5e7941b6b0900443cc741bcf
+              name: 'Interface {#IFNAME}: Administrative status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.7.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.admin_status[{#SNMPINDEX}]'
+              delay: 1m
+              trends: '0'
+              valuemap:
+                name: 'IF-MIB administrative status'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: c3ee7617ed054242b98e816a22df433d
+              name: 'Interface {#IFNAME}: Operational status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.oper_status[{#SNMPINDEX}]'
+              delay: 1m
+              trends: '0'
+              valuemap:
+                name: 'IF-MIB operational status'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 953e3729b9334fd88f026b1141646486
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                  event_name: 'Huawei S6730: Interface {#IFNAME} ({#IFALIAS}) está inativa'
+                  opdata: 'Estado operacional: {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+                  description: 'A interface está administrativamente ativa, mas permaneceu operacionalmente inativa por três coletas consecutivas.'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: ae3592c9fdc9434ca816050c36373f66
+              name: 'Interface {#IFNAME}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.31.1.1.1.15.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.speed[{#SNMPINDEX}]'
+              delay: 1h
+              units: bps
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '1000000'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 458cfd2d6d464c6d85fe6f4a0a672de3
+              name: 'Interface {#IFNAME}: Inbound traffic'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.31.1.1.1.6.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.in.bps[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: b4fc1f99b74a4a63ada40d5bb70a3bb6
+              name: 'Interface {#IFNAME}: Outbound traffic'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.31.1.1.1.10.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.out.bps[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 6d59a179e82049a1b621e71f6873ad71
+              name: 'Interface {#IFNAME}: Inbound utilization'
+              type: CALCULATED
+              key: 'huawei.s6730.interface.in.util[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '%'
+              params: '100*last(//huawei.s6730.interface.in.bps[{#SNMPINDEX}])/max(last(//huawei.s6730.interface.speed[{#SNMPINDEX}]),1)'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 7d052eb05c634fa098676cd1af7f197e
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.speed[{#SNMPINDEX}])>0 and min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.util[{#SNMPINDEX}],5m)>{$IF.UTIL.MAX:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.speed[{#SNMPINDEX}])=0 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.util[{#SNMPINDEX}],5m)<{$IF.UTIL.MAX:"{#IFNAME}"}-{$IF.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Utilização de entrada elevada'
+                  opdata: 'Utilização: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 404d9355b0f343cbae0dbb0bc379c93a
+              name: 'Interface {#IFNAME}: Outbound utilization'
+              type: CALCULATED
+              key: 'huawei.s6730.interface.out.util[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '%'
+              params: '100*last(//huawei.s6730.interface.out.bps[{#SNMPINDEX}])/max(last(//huawei.s6730.interface.speed[{#SNMPINDEX}]),1)'
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 507b6c7146fb4f97af8485becdd55839
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.speed[{#SNMPINDEX}])>0 and min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.util[{#SNMPINDEX}],5m)>{$IF.UTIL.MAX:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.speed[{#SNMPINDEX}])=0 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.util[{#SNMPINDEX}],5m)<{$IF.UTIL.MAX:"{#IFNAME}"}-{$IF.UTIL.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Utilização de saída elevada'
+                  opdata: 'Utilização: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: a6b6178d29d24f53b30207b976a1282f
+              name: 'Interface {#IFNAME}: Inbound errors'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.14.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.in.errors[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '!err/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 21f71539f1f5446d9980d0d6757a59f0
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.errors[{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.errors[{#SNMPINDEX}],5m)<{$IF.ERRORS.WARN:"{#IFNAME}"}-{$IF.ERRORS.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Erros de entrada elevados'
+                  opdata: 'Erros: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: a0383d9926454913840c6d32341a6d47
+              name: 'Interface {#IFNAME}: Outbound errors'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.20.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.out.errors[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '!err/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 7d53b69fdd714448b79844b3bf6dc1e3
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.errors[{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.errors[{#SNMPINDEX}],5m)<{$IF.ERRORS.WARN:"{#IFNAME}"}-{$IF.ERRORS.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Erros de saída elevados'
+                  opdata: 'Erros: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 03e8af86d17b45f7ab04947099c54660
+              name: 'Interface {#IFNAME}: Inbound discards'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.13.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.in.discards[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '!discard/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 6a9eb397496048e1be6f17e9eeaa3439
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.discards[{#SNMPINDEX}],5m)>{$IF.DISCARDS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.in.discards[{#SNMPINDEX}],5m)<{$IF.DISCARDS.WARN:"{#IFNAME}"}-{$IF.DISCARDS.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Descartes de entrada elevados'
+                  opdata: 'Descartes: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: e2ffe7877a0342058cbb7e3cf73e5042
+              name: 'Interface {#IFNAME}: Outbound discards'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.2.2.1.19.{#SNMPINDEX}]'
+              key: 'huawei.s6730.interface.out.discards[{#SNMPINDEX}]'
+              delay: 1m
+              value_type: FLOAT
+              units: '!discard/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: ecbe15d9ee624bd6a6b3be55c853b654
+                  expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])=1 and avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.discards[{#SNMPINDEX}],5m)>{$IF.DISCARDS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}])<>1 or max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.out.discards[{#SNMPINDEX}],5m)<{$IF.DISCARDS.WARN:"{#IFNAME}"}-{$IF.DISCARDS.HYSTERESIS}'
+                  name: 'Huawei S6730: Interface {#IFNAME}: Descartes de saída elevados'
+                  opdata: 'Descartes: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: Interface {#IFNAME} está inativa'
+                      expression: '{$IF.ALERTS:"{#IFNAME}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.admin_status[{#SNMPINDEX}])=1 and count(/Huawei S6730-H24X6C by SNMP/huawei.s6730.interface.oper_status[{#SNMPINDEX}],#3,"ne","1")=3'
+                  tags:
+                    - tag: scope
+                      value: performance
+          graph_prototypes:
+            - uuid: 2c76b14756064209a90cfcbc69a67772
+              name: 'Interface {#IFNAME}: Traffic'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.in.bps[{#SNMPINDEX}]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.out.bps[{#SNMPINDEX}]'
+            - uuid: 574c1e94a0d649e1a44c66a8eb230c14
+              name: 'Interface {#IFNAME}: Errors and discards'
+              graph_items:
+                - color: E53935
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.in.errors[{#SNMPINDEX}]'
+                - sortorder: '1'
+                  color: FF9800
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.out.errors[{#SNMPINDEX}]'
+                - sortorder: '2'
+                  color: 5C6BC0
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.in.discards[{#SNMPINDEX}]'
+                - sortorder: '3'
+                  color: 26A69A
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.out.discards[{#SNMPINDEX}]'
+            - uuid: af3caab9574e42b087848259bf808591
+              name: 'Interface {#IFNAME}: Utilization'
+              ymin_type_1: FIXED
+              ymax_type_1: FIXED
+              yaxismax: '100'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.in.util[{#SNMPINDEX}]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.interface.out.util[{#SNMPINDEX}]'
+        - uuid: fd8d3174b5294f60bf86d690239abbb7
+          name: 'Fan discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#FAN_SLOT},1.3.6.1.4.1.2011.5.25.31.1.1.10.1.1,{#FAN_ID},1.3.6.1.4.1.2011.5.25.31.1.1.10.1.2,{#FAN_PRESENT},1.3.6.1.4.1.2011.5.25.31.1.1.10.1.6]'
+          key: huawei.s6730.fan.discovery
+          delay: 1h
+          description: 'Discovers fans from HUAWEI-ENTITY-EXTENT-MIB.'
+          item_prototypes:
+            - uuid: 8530427aede842d7ab57f55b192a955b
+              name: 'Fan {#FAN_SLOT}/{#FAN_ID}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.10.1.5.{#SNMPINDEX}]'
+              key: 'huawei.s6730.fan.speed[{#SNMPINDEX}]'
+              delay: 3m
+              units: '%'
+              description: 'Fan speed as a percentage of full speed.'
+              tags:
+                - tag: component
+                  value: fan
+            - uuid: 822c6fb3164a44cd90ceb3407dc39710
+              name: 'Fan {#FAN_SLOT}/{#FAN_ID}: Presence'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.10.1.6.{#SNMPINDEX}]'
+              key: 'huawei.s6730.fan.present[{#SNMPINDEX}]'
+              delay: 3m
+              trends: '0'
+              valuemap:
+                name: 'Huawei entity presence'
+              tags:
+                - tag: component
+                  value: fan
+              trigger_prototypes:
+                - uuid: 0847708ffd0147dd91c960cf61da2bdc
+                  expression: '{$FAN.ALERTS:"{#FAN_SLOT}/{#FAN_ID}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.fan.present[{#SNMPINDEX}])=2'
+                  name: 'Huawei S6730: Ventoinha {#FAN_SLOT}/{#FAN_ID} ausente'
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: de90ee0cb68948b0a658eec727b46913
+              name: 'Fan {#FAN_SLOT}/{#FAN_ID}: State'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.10.1.7.{#SNMPINDEX}]'
+              key: 'huawei.s6730.fan.state[{#SNMPINDEX}]'
+              delay: 3m
+              trends: '0'
+              valuemap:
+                name: 'Huawei fan state'
+              tags:
+                - tag: component
+                  value: fan
+              trigger_prototypes:
+                - uuid: 6eca05c6ee3247f1a102e7bdb82fb572
+                  expression: '{$FAN.ALERTS:"{#FAN_SLOT}/{#FAN_ID}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.fan.state[{#SNMPINDEX}])=2'
+                  name: 'Huawei S6730: Ventoinha {#FAN_SLOT}/{#FAN_ID} em estado anormal'
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  dependencies:
+                    - name: 'Huawei S6730: Ventoinha {#FAN_SLOT}/{#FAN_ID} ausente'
+                      expression: '{$FAN.ALERTS:"{#FAN_SLOT}/{#FAN_ID}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.fan.present[{#SNMPINDEX}])=2'
+                  tags:
+                    - tag: scope
+                      value: availability
+        - uuid: 4a132b0e601443818fdb68b71f356c45
+          name: 'Power supply discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#PWR_SLOT},1.3.6.1.4.1.2011.5.25.31.1.1.18.1.1,{#PWR_ID},1.3.6.1.4.1.2011.5.25.31.1.1.18.1.2,{#PWR_MODE},1.3.6.1.4.1.2011.5.25.31.1.1.18.1.4]'
+          key: huawei.s6730.psu.discovery
+          delay: 1h
+          description: 'Discovers power supplies from HUAWEI-ENTITY-EXTENT-MIB.'
+          item_prototypes:
+            - uuid: 3d8b88aebbb74d28998749e123d8a6c5
+              name: 'Power supply {#PWR_SLOT}/{#PWR_ID}: Mode'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.18.1.4.{#SNMPINDEX}]'
+              key: 'huawei.s6730.psu.mode[{#SNMPINDEX}]'
+              delay: 1h
+              trends: '0'
+              valuemap:
+                name: 'Huawei power supply mode'
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: power
+            - uuid: ef0ea7789fae4b518ad9185915462206
+              name: 'Power supply {#PWR_SLOT}/{#PWR_ID}: Presence'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.18.1.5.{#SNMPINDEX}]'
+              key: 'huawei.s6730.psu.present[{#SNMPINDEX}]'
+              delay: 3m
+              trends: '0'
+              valuemap:
+                name: 'Huawei entity presence'
+              tags:
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: 1b1fc5914b7842e49bddd5fd1e73efae
+                  expression: '{$PSU.ALERTS:"{#PWR_SLOT}/{#PWR_ID}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.psu.present[{#SNMPINDEX}])=2'
+                  name: 'Huawei S6730: Fonte {#PWR_SLOT}/{#PWR_ID} ausente'
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: 1cd7c0d658ad444d9fde2b6508d49686
+              name: 'Power supply {#PWR_SLOT}/{#PWR_ID}: State'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.18.1.6.{#SNMPINDEX}]'
+              key: 'huawei.s6730.psu.state[{#SNMPINDEX}]'
+              delay: 3m
+              trends: '0'
+              valuemap:
+                name: 'Huawei power supply state'
+              tags:
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: 18168552286b4260a7421f6dd0109a02
+                  expression: '{$PSU.ALERTS:"{#PWR_SLOT}/{#PWR_ID}"}=1 and (last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.psu.state[{#SNMPINDEX}])=2 or last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.psu.state[{#SNMPINDEX}])=4)'
+                  name: 'Huawei S6730: Fonte {#PWR_SLOT}/{#PWR_ID} não está fornecendo energia'
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  dependencies:
+                    - name: 'Huawei S6730: Fonte {#PWR_SLOT}/{#PWR_ID} ausente'
+                      expression: '{$PSU.ALERTS:"{#PWR_SLOT}/{#PWR_ID}"}=1 and last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.psu.present[{#SNMPINDEX}])=2'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: 38cce6f87aa34c03a539a848bb22b3ef
+              name: 'Power supply {#PWR_SLOT}/{#PWR_ID}: Rated power'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.18.1.10.{#SNMPINDEX}]'
+              key: 'huawei.s6730.psu.rated_power[{#SNMPINDEX}]'
+              delay: 1h
+              units: W
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: power
+        - uuid: 255987d452c74e32a17d5ffe3b404c37
+          name: 'Optical module discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#PORT},1.3.6.1.2.1.47.1.1.1.1.7,{#DDM},1.3.6.1.4.1.2011.5.25.31.1.1.3.1.57,{#VENDOR},1.3.6.1.4.1.2011.5.25.31.1.1.3.1.24,{#PARTNO},1.3.6.1.4.1.2011.5.25.31.1.1.3.1.25]'
+          key: huawei.s6730.optical.discovery
+          delay: 1h
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var parsed = JSON.parse(value);
+                  var rows = Array.isArray(parsed) ? parsed : parsed.data;
+
+                  if (!Array.isArray(rows)) {
+                    throw 'Unexpected SNMP discovery payload';
+                  }
+
+                  rows = rows.filter(function (row) {
+                    return Object.prototype.hasOwnProperty.call(row, '{#DDM}') && String(row['{#DDM}']) === '0';
+                  });
+
+                  if (Array.isArray(parsed)) {
+                    return JSON.stringify(rows);
+                  }
+
+                  parsed.data = rows;
+                  return JSON.stringify(parsed);
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#PORT}'
+                value: '{$OPTICAL.PORT.MATCHES}'
+              - macro: '{#PORT}'
+                value: '{$OPTICAL.PORT.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          description: 'Discovers installed optical modules with DDM support.'
+          item_prototypes:
+            - uuid: 6db68777f35c4da9af055dd497df6c05
+              name: '{#PORT}: Optical module vendor'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.24.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.vendor[{#SNMPINDEX}]'
+              delay: 1h
+              trends: '0'
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 09c1d4e4233845dc894e02f28d15fae0
+              name: '{#PORT}: Optical module part number'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.25.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.part_number[{#SNMPINDEX}]'
+              delay: 1h
+              trends: '0'
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: ad3704e0d0cb48f7b495e6747e288452
+              name: '{#PORT}: Optical module serial number'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.4.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.serial_number[{#SNMPINDEX}]'
+              delay: 1h
+              trends: '0'
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: 0530ae0239984dd39f15758f21b1997a
+                  expression: 'last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.serial_number[{#SNMPINDEX}],#1)<>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.serial_number[{#SNMPINDEX}],#2) and length(last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.serial_number[{#SNMPINDEX}]))>0'
+                  name: 'Huawei S6730: {#PORT}: Módulo óptico foi substituído'
+                  priority: INFO
+                  description: 'O número de série do módulo óptico foi alterado. Reconheça o evento para fechá-lo.'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: d2ea80a109ed4c03bc25d73fbc1e1732
+              name: '{#PORT}: Optical module temperature'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.5.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.temperature[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: °C
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: 722ec60a7c024111aff08783011dfdf9
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature.low[{#SNMPINDEX}])+{$OPTICAL.TEMP.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.temperature.high[{#SNMPINDEX}])-{$OPTICAL.TEMP.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Temperatura do módulo óptico fora dos limites do fabricante'
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: e0a3e5ea16724802a156be7e968842cf
+              name: '{#PORT}: Optical module voltage'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.6.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.voltage[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: f4273f4aeeee4092bbc619e64a5fea3d
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage.low[{#SNMPINDEX}])+{$OPTICAL.VOLT.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.voltage.high[{#SNMPINDEX}])-{$OPTICAL.VOLT.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Tensão do módulo óptico fora dos limites do fabricante'
+                  opdata: 'Tensão: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: cd4ed852e7c84b1482815e62aadb6380
+              name: '{#PORT}: Optical module bias current'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.7.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.bias_current[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: e7057fb19c784b178d4700b29a44a640
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current.low[{#SNMPINDEX}])+{$OPTICAL.BIAS.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.bias_current.high[{#SNMPINDEX}])-{$OPTICAL.BIAS.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Corrente de bias do módulo óptico fora dos limites do fabricante'
+                  opdata: 'Bias: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 781f30012b004030bffbe6fb06337882
+              name: '{#PORT}: Optical receive power'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.8.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.rx.dbm[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: JAVASCRIPT
+                  parameters:
+                    - |
+                      var microwatts = Number(value);
+                      if (microwatts <= 0) {
+                        return -40;
+                      }
+                      return Math.round((10 * Math.log(microwatts / 1000) / Math.LN10) * 100) / 100;
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: 091e4e0018804005b55bacedb5f3bff4
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Potência de recepção fora dos limites críticos'
+                  opdata: 'Recepção: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: availability
+                    - tag: scope
+                      value: performance
+                - uuid: 806a76de73ef44b59615d6a1047a4293
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.warn.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.warn.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.warn.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.warn.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Potência de recepção fora dos limites de atenção'
+                  opdata: 'Recepção: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: {#PORT}: Potência de recepção fora dos limites críticos'
+                      expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.high[{#SNMPINDEX}]))'
+                      recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.rx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 48d7391d51034069b2fe5d482b3260bc
+              name: '{#PORT}: Optical transmit power'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.9.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.tx.dbm[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: JAVASCRIPT
+                  parameters:
+                    - |
+                      var microwatts = Number(value);
+                      if (microwatts <= 0) {
+                        return -40;
+                      }
+                      return Math.round((10 * Math.log(microwatts / 1000) / Math.LN10) * 100) / 100;
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+              trigger_prototypes:
+                - uuid: ea3ba8e29eba4081b6c99a16d10945bc
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Potência de transmissão fora dos limites críticos'
+                  opdata: 'Transmissão: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: availability
+                    - tag: scope
+                      value: performance
+                - uuid: 0bd65746389a4826a073a54fd41396ec
+                  expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.warn.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.warn.high[{#SNMPINDEX}]))'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.warn.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.warn.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  name: 'Huawei S6730: {#PORT}: Potência de transmissão fora dos limites de atenção'
+                  opdata: 'Transmissão: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Huawei S6730: {#PORT}: Potência de transmissão fora dos limites críticos'
+                      expression: '{$OPTICAL.ALERTS:"{#PORT}"}=1 and (avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.low[{#SNMPINDEX}]) or avg(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.high[{#SNMPINDEX}]))'
+                      recovery_expression: 'min(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)>last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and max(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.dbm[{#SNMPINDEX}],5m)<last(/Huawei S6730-H24X6C by SNMP/huawei.s6730.optical.tx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: 60d97c640d9245eeb922e3040f8dd553
+              name: '{#PORT}: Rx alarm low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.13.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.rx.alarm.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 19e1891709e6446bbb9db0c82a021f3b
+              name: '{#PORT}: Rx alarm high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.14.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.rx.alarm.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: be73bc1f93dd4ddd9cb04019b2b67233
+              name: '{#PORT}: Tx alarm low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.15.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.tx.alarm.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: f1d6e3023ff34e5e84a049a19d71d6ec
+              name: '{#PORT}: Tx alarm high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.16.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.tx.alarm.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 42c0e4c18d7c4b99be986990103b6743
+              name: '{#PORT}: Rx warning low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.20.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.rx.warn.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: b4e95e938f5f46bfb5fe97d030c83166
+              name: '{#PORT}: Rx warning high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.21.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.rx.warn.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 62636b801c77421984f6e56b8142fac2
+              name: '{#PORT}: Tx warning low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.22.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.tx.warn.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 0cdd70ee026d46cda3176d77e4bd8287
+              name: '{#PORT}: Tx warning high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.23.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.tx.warn.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: NOT_MATCHES_REGEX
+                  parameters:
+                    - '^-1$'
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 9624511d29e049f282adc72f67394c3b
+              name: '{#PORT}: Temperature low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.50.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.temperature.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 4729894ebc6843e0bb7b007f47bf75d6
+              name: '{#PORT}: Temperature high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.51.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.temperature.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: eff1c59a66b4489cb7ad3a4f33fceecb
+              name: '{#PORT}: Voltage low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.52.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.voltage.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: ddbb4604330b4602899f600636780eed
+              name: '{#PORT}: Voltage high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.53.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.voltage.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: e1f932a8019b4685b99ec312e1cce5b6
+              name: '{#PORT}: Bias current low threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.54.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.bias_current.low[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+            - uuid: 3934b732ffc942179d5da4ec2512728f
+              name: '{#PORT}: Bias current high threshold'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.55.{#SNMPINDEX}]'
+              key: 'huawei.s6730.optical.bias_current.high[{#SNMPINDEX}]'
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#PORT}'
+          graph_prototypes:
+            - uuid: 5fc5b7e8cece459cac477f439380f104
+              name: '{#PORT}: Optical power'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.optical.rx.dbm[{#SNMPINDEX}]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'Huawei S6730-H24X6C by SNMP'
+                    key: 'huawei.s6730.optical.tx.dbm[{#SNMPINDEX}]'
+      macros:
+        - macro: '{$CPU.UTIL.CRIT}'
+          value: '95'
+          description: 'Critical CPU utilization threshold, in percent.'
+        - macro: '{$CPU.UTIL.WARN}'
+          value: '80'
+          description: 'Warning CPU utilization threshold, in percent.'
+        - macro: '{$FAN.ALERTS}'
+          value: '1'
+          description: 'Enable fan alerts. Use context slot/id with value 0 to suppress a specific fan.'
+        - macro: '{$ICMP.LOSS.WARN}'
+          value: '20'
+          description: 'Warning ICMP packet loss threshold, in percent.'
+        - macro: '{$ICMP.RESPONSE.WARN}'
+          value: '0.15'
+          description: 'Warning ICMP response time threshold, in seconds.'
+        - macro: '{$IF.ALERTS}'
+          value: '1'
+          description: 'Enable interface alerts. Use the interface name as context with value 0 to suppress a specific interface.'
+        - macro: '{$IF.DISCARDS.HYSTERESIS}'
+          value: '2'
+          description: 'Recovery margin for interface discards, in discards per second.'
+        - macro: '{$IF.DISCARDS.WARN}'
+          value: '10'
+          description: 'Sustained interface discard rate warning threshold, in discards per second.'
+        - macro: '{$IF.ERRORS.HYSTERESIS}'
+          value: '0.5'
+          description: 'Recovery margin for interface errors, in errors per second.'
+        - macro: '{$IF.ERRORS.WARN}'
+          value: '1'
+          description: 'Sustained interface error rate warning threshold, in errors per second.'
+        - macro: '{$IF.NAME.MATCHES}'
+          value: '.*'
+          description: 'Regular expression of interface names to discover.'
+        - macro: '{$IF.NAME.NOT_MATCHES}'
+          value: ^$
+          description: 'Regular expression of interface names to exclude from discovery.'
+        - macro: '{$IF.TYPE.MATCHES}'
+          value: '.*'
+          description: 'Regular expression of IF-MIB interface types to discover.'
+        - macro: '{$IF.TYPE.NOT_MATCHES}'
+          value: ^$
+          description: 'Regular expression of IF-MIB interface types to exclude from discovery.'
+        - macro: '{$IF.UTIL.HYSTERESIS}'
+          value: '5'
+          description: 'Recovery margin for interface utilization, in percentage points.'
+        - macro: '{$IF.UTIL.MAX}'
+          value: '90'
+          description: 'Sustained interface utilization warning threshold, in percent.'
+        - macro: '{$MEMORY.UTIL.CRIT}'
+          value: '95'
+          description: 'Critical memory utilization threshold, in percent.'
+        - macro: '{$MEMORY.UTIL.WARN}'
+          value: '80'
+          description: 'Warning memory utilization threshold, in percent.'
+        - macro: '{$OPTICAL.ALERTS}'
+          value: '1'
+          description: 'Enable optical alerts. Use the interface name as context with value 0 to suppress an unused link.'
+        - macro: '{$OPTICAL.BIAS.HYSTERESIS}'
+          value: '0.5'
+          description: 'Recovery margin for optical bias current, in mA.'
+        - macro: '{$OPTICAL.PORT.MATCHES}'
+          value: '.*'
+          description: 'Regular expression of optical interface names to discover.'
+        - macro: '{$OPTICAL.PORT.NOT_MATCHES}'
+          value: ^$
+          description: 'Regular expression of optical interface names to exclude.'
+        - macro: '{$OPTICAL.POWER.HYSTERESIS}'
+          value: '0.5'
+          description: 'Recovery margin for optical power, in dB.'
+        - macro: '{$OPTICAL.TEMP.HYSTERESIS}'
+          value: '2'
+          description: 'Recovery margin for optical temperature, in degrees Celsius.'
+        - macro: '{$OPTICAL.VOLT.HYSTERESIS}'
+          value: '0.05'
+          description: 'Recovery margin for optical voltage, in volts.'
+        - macro: '{$PSU.ALERTS}'
+          value: '1'
+          description: 'Enable power supply alerts. Use context slot/id with value 0 for an intentionally unused supply.'
+        - macro: '{$RESOURCE.UTIL.HYSTERESIS}'
+          value: '5'
+          description: 'Recovery margin for CPU and memory utilization, in percentage points.'
+        - macro: '{$SNMP.TIMEOUT}'
+          value: 5m
+          description: 'Time without SNMP availability before raising an alert.'
+        - macro: '{$SYSTEM.POWER.UTIL.CRIT}'
+          value: '90'
+          description: 'Critical chassis power capacity utilization threshold, in percent.'
+        - macro: '{$SYSTEM.POWER.UTIL.HYSTERESIS}'
+          value: '5'
+          description: 'Recovery margin for chassis power capacity utilization, in percentage points.'
+        - macro: '{$SYSTEM.POWER.UTIL.WARN}'
+          value: '80'
+          description: 'Warning chassis power capacity utilization threshold, in percent.'
+        - macro: '{$TEMP.CRIT}'
+          value: '75'
+          description: 'Critical processing-board temperature threshold, in degrees Celsius.'
+        - macro: '{$TEMP.HYSTERESIS}'
+          value: '3'
+          description: 'Recovery margin for processing-board temperature, in degrees Celsius.'
+        - macro: '{$TEMP.WARN}'
+          value: '65'
+          description: 'Warning processing-board temperature threshold, in degrees Celsius.'
+      valuemaps:
+        - uuid: 3972a5a97d3f4a77b43a3d2f138d99b8
+          name: 'IF-MIB administrative status'
+          mappings:
+            - value: '1'
+              newvalue: Ativa
+            - value: '2'
+              newvalue: Inativa
+            - value: '3'
+              newvalue: 'Em teste'
+        - uuid: d5a67db14f7d4aa09dc00c5bf3793e2f
+          name: 'IF-MIB operational status'
+          mappings:
+            - value: '1'
+              newvalue: Ativa
+            - value: '2'
+              newvalue: Inativa
+            - value: '3'
+              newvalue: 'Em teste'
+            - value: '4'
+              newvalue: Desconhecido
+            - value: '5'
+              newvalue: Dormente
+            - value: '6'
+              newvalue: 'Não presente'
+            - value: '7'
+              newvalue: 'Camada inferior inativa'
+        - uuid: d4749106388f42668d6c83064e152756
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Inativo
+            - value: '1'
+              newvalue: Ativo
+        - uuid: 7861d489f6714226bcf5554315d26bfa
+          name: 'Zabbix host availability'
+          mappings:
+            - value: '0'
+              newvalue: Indisponível
+            - value: '1'
+              newvalue: Disponível
+            - value: '2'
+              newvalue: Desconhecido
+        - uuid: b2dcf857793e4833b798e50dbecf0c64
+          name: 'Huawei fan state'
+          mappings:
+            - value: '1'
+              newvalue: Normal
+            - value: '2'
+              newvalue: Anormal
+        - uuid: d7941cab04fa4653a0b53a1455b42673
+          name: 'Huawei entity presence'
+          mappings:
+            - value: '1'
+              newvalue: Presente
+            - value: '2'
+              newvalue: Ausente
+        - uuid: da055c3408324b14822f9ce651231434
+          name: 'Huawei power supply state'
+          mappings:
+            - value: '1'
+              newvalue: Fornecendo
+            - value: '2'
+              newvalue: 'Não fornecendo'
+            - value: '3'
+              newvalue: Suspensa
+            - value: '4'
+              newvalue: Desconhecido
+        - uuid: 9b3a8beda6c74274b40c96455a077b94
+          name: 'Huawei power supply mode'
+          mappings:
+            - value: '1'
+              newvalue: Desconhecido
+            - value: '2'
+              newvalue: DC
+            - value: '3'
+              newvalue: AC
+            - value: '4'
+              newvalue: HVDC

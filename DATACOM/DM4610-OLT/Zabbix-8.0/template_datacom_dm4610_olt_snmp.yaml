@@ -1,0 +1,1739 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 36bff6c29af64692839d077febfc7079
+      name: Templates/Network devices
+  templates:
+    - uuid: d4610000d46140008000000000000079
+      template: DATACOM DM4610 OLT by SNMP
+      name: DATACOM DM4610 OLT by SNMP
+      description: |-
+        Template único e autônomo para Zabbix 8.0.
+
+        Validado com um SNMP walk numérico completo de uma DATACOM DM4610 8GPON+8GX+4GT+2XS executando DmOS 5.10.2-002-1-g1c5ed1637e, sysObjectID 1.3.6.1.4.1.3709.1.2.137.
+
+        Monitora disponibilidade, identificação, motivo do reboot, CPU, memória, sensores de temperatura, ventoinhas, fonte, todas as interfaces IF-MIB e diagnóstico óptico DmOS com os limites de cada módulo. Os OIDs numéricos eliminam a necessidade de instalar MIBs. Nenhum endereço IP ou comunidade SNMP está gravado.
+
+        O walk fornecido não expõe as tabelas GPON-ONU-IF-MIB nem DMOS-ONU-COUNTING-MIB; por isso não foram criadas métricas de ONU que ficariam sem dados.
+      vendor:
+        name: ITManage
+        version: 8.0-1
+      groups:
+        - name: Templates/Network devices
+      items:
+        - uuid: d4610000d46140008000000000000001
+          name: ICMP ping
+          type: SIMPLE
+          key: icmpping
+          valuemap:
+            name: Estado do serviço
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: d4610000d46140008000000000000002
+              expression: max(/DATACOM DM4610 OLT by SNMP/icmpping,#3)=0
+              name: 'DATACOM DM4610: Indisponível por ICMP'
+              priority: HIGH
+              description: As três últimas verificações ICMP falharam.
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: d4610000d46140008000000000000003
+          name: ICMP packet loss
+          type: SIMPLE
+          key: icmppingloss
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: network
+          triggers:
+            - uuid: d4610000d46140008000000000000004
+              expression: min(/DATACOM DM4610 OLT by SNMP/icmppingloss,5m)>{$ICMP.LOSS.WARN} and min(/DATACOM DM4610 OLT by SNMP/icmppingloss,5m)<100
+              name: 'DATACOM DM4610: Perda de pacotes ICMP elevada'
+              priority: WARNING
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: max(/DATACOM DM4610 OLT by SNMP/icmppingloss,5m)<{$ICMP.LOSS.WARN}-5
+              opdata: 'Perda: {ITEM.LASTVALUE1}'
+              tags:
+                - tag: scope
+                  value: performance
+        - uuid: d4610000d46140008000000000000005
+          name: ICMP response time
+          type: SIMPLE
+          key: icmppingsec
+          value_type: FLOAT
+          units: s
+          tags:
+            - tag: component
+              value: network
+          triggers:
+            - uuid: d4610000d46140008000000000000006
+              expression: avg(/DATACOM DM4610 OLT by SNMP/icmppingsec,5m)>{$ICMP.RESPONSE.WARN}
+              name: 'DATACOM DM4610: Tempo de resposta ICMP elevado'
+              priority: WARNING
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: max(/DATACOM DM4610 OLT by SNMP/icmppingsec,5m)<{$ICMP.RESPONSE.WARN}*0.8
+              opdata: 'Latência: {ITEM.LASTVALUE1}'
+              tags:
+                - tag: scope
+                  value: performance
+        - uuid: d4610000d46140008000000000000007
+          name: SNMP agent availability
+          type: INTERNAL
+          key: zabbix[host,snmp,available]
+          valuemap:
+            name: Disponibilidade do host no Zabbix
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: d4610000d46140008000000000000008
+              expression: max(/DATACOM DM4610 OLT by SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0
+              name: 'DATACOM DM4610: Sem coleta de dados SNMP'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: d4610000d46140008000000000000009
+          name: System description
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.1.0]
+          key: datacom.dm4610.system.description
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: HARDWARE
+          tags:
+            - tag: component
+              value: system
+        - uuid: d4610000d4614000800000000000000a
+          name: System object ID
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.2.0]
+          key: datacom.dm4610.system.objectid
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+        - uuid: d4610000d4614000800000000000000c
+          name: System name
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.5.0]
+          key: datacom.dm4610.system.name
+          delay: 15m
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: NAME
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: d4610000d4614000800000000000000b
+              expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.name,#1)<>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.name,#2) and length(last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.name))>0
+              name: 'DATACOM DM4610: Nome do sistema foi alterado'
+              priority: INFO
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: d4610000d4614000800000000000000e
+          name: System uptime (SNMP engine)
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.3.0]
+          key: datacom.dm4610.system.uptime
+          delay: 3m
+          units: uptime
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: d4610000d4614000800000000000000d
+              expression: change(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.uptime)<0
+              name: 'DATACOM DM4610: Uptime do agente SNMP foi reiniciado'
+              priority: WARNING
+              description: O contador de uptime SNMP foi reiniciado. Correlacione com o motivo do reboot; isso também pode indicar somente o reinício do agente SNMP.
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: d4610000d4614000800000000000000f
+          name: System contact
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.4.0]
+          key: datacom.dm4610.system.contact
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: CONTACT
+          tags:
+            - tag: component
+              value: system
+        - uuid: d4610000d46140008000000000000010
+          name: System location
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.6.0]
+          key: datacom.dm4610.system.location
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: LOCATION
+          tags:
+            - tag: component
+              value: system
+        - uuid: d4610000d46140008000000000000011
+          name: Chassis product
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.1.1.2.1]
+          key: datacom.dm4610.chassis.product
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: MODEL
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: d4610000d46140008000000000000012
+          name: Chassis hardware revision
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.1.1.6.1]
+          key: datacom.dm4610.chassis.hardware
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: d4610000d46140008000000000000014
+          name: Last reboot reason
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.4.1.3709.3.6.10.1.0]
+          key: datacom.dm4610.system.reboot_reason
+          delay: 15m
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: d4610000d46140008000000000000013
+              expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.reboot_reason,#1)<>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.system.reboot_reason,#2)
+              name: 'DATACOM DM4610: Motivo do último reboot foi alterado'
+              priority: INFO
+              opdata: 'Motivo: {ITEM.LASTVALUE1}'
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+      discovery_rules:
+        - uuid: d4610000d46140008000000000000015
+          name: CPU load discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#CPU_LOAD},1.3.6.1.4.1.3709.3.6.4.1.2.1.6]
+          key: datacom.dm4610.cpu.discovery
+          delay: 1h
+          lifetime: 30d
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |-
+                  var data = JSON.parse(value);
+                  for (var i = 0; i < data.length; i++) {
+                    var p = String(data[i]['{#SNMPINDEX}']).split('.').map(Number);
+                    var n = p[1];
+                    if (n > 0 && p.length >= n + 2) {
+                      data[i]['{#CPU_SLOT}'] = String.fromCharCode.apply(null, p.slice(2, n + 2));
+                    } else {
+                      data[i]['{#CPU_SLOT}'] = data[i]['{#SNMPINDEX}'];
+                    }
+                  }
+                  return JSON.stringify(data);
+          item_prototypes:
+            - uuid: d4610000d46140008000000000000018
+              name: '{#CPU_SLOT}: CPU utilization (5 minute average)'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.4.1.2.1.6.{#SNMPINDEX}]
+              key: datacom.dm4610.cpu.util[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: '%'
+              tags:
+                - tag: component
+                  value: cpu
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000016
+                  expression: min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.cpu.util[{#SNMPINDEX}],5m)>{$CPU.UTIL.CRIT}
+                  name: 'DATACOM DM4610: {#CPU_SLOT}: Utilização de CPU crítica'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.cpu.util[{#SNMPINDEX}],5m)<{$CPU.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d46140008000000000000017
+                  expression: min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.cpu.util[{#SNMPINDEX}],5m)>{$CPU.UTIL.WARN} and min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.cpu.util[{#SNMPINDEX}],5m)<={$CPU.UTIL.CRIT}
+                  name: 'DATACOM DM4610: {#CPU_SLOT}: Utilização de CPU elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.cpu.util[{#SNMPINDEX}],5m)<{$CPU.UTIL.WARN}-{$RESOURCE.UTIL.HYSTERESIS}
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+        - uuid: d4610000d46140008000000000000019
+          name: Memory discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#MEMORY_TOTAL},1.3.6.1.4.1.3709.3.6.4.2.2.1.10]
+          key: datacom.dm4610.memory.discovery
+          delay: 1h
+          lifetime: 30d
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |-
+                  var data = JSON.parse(value);
+                  for (var i = 0; i < data.length; i++) {
+                    var p = String(data[i]['{#SNMPINDEX}']).split('.').map(Number);
+                    var n = p[1];
+                    if (n > 0 && p.length >= n + 2) {
+                      data[i]['{#MEMORY_SLOT}'] = String.fromCharCode.apply(null, p.slice(2, n + 2));
+                    } else {
+                      data[i]['{#MEMORY_SLOT}'] = data[i]['{#SNMPINDEX}'];
+                    }
+                  }
+                  return JSON.stringify(data);
+          item_prototypes:
+            - uuid: d4610000d4614000800000000000001a
+              name: '{#MEMORY_SLOT}: Memory total (5 minute average)'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.4.2.2.1.10.{#SNMPINDEX}]
+              key: datacom.dm4610.memory.total[{#SNMPINDEX}]
+              delay: 5m
+              units: B
+              tags:
+                - tag: component
+                  value: memory
+            - uuid: d4610000d4614000800000000000001b
+              name: '{#MEMORY_SLOT}: Memory used (5 minute average)'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.4.2.2.1.11.{#SNMPINDEX}]
+              key: datacom.dm4610.memory.used[{#SNMPINDEX}]
+              delay: 5m
+              units: B
+              tags:
+                - tag: component
+                  value: memory
+            - uuid: d4610000d4614000800000000000001c
+              name: '{#MEMORY_SLOT}: Memory available (5 minute average)'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.4.2.2.1.15.{#SNMPINDEX}]
+              key: datacom.dm4610.memory.available[{#SNMPINDEX}]
+              delay: 5m
+              units: B
+              tags:
+                - tag: component
+                  value: memory
+            - uuid: d4610000d4614000800000000000001d
+              name: '{#MEMORY_SLOT}: Memory utilization'
+              type: CALCULATED
+              key: datacom.dm4610.memory.util[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: '%'
+              params: 100*last(//datacom.dm4610.memory.used[{#SNMPINDEX}])/max(last(//datacom.dm4610.memory.total[{#SNMPINDEX}]),1)
+              tags:
+                - tag: component
+                  value: memory
+              trigger_prototypes:
+                - uuid: d4610000d4614000800000000000001e
+                  expression: min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.memory.util[{#SNMPINDEX}],10m)>{$MEMORY.UTIL.CRIT}
+                  name: 'DATACOM DM4610: {#MEMORY_SLOT}: Utilização de memória crítica'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.memory.util[{#SNMPINDEX}],10m)<{$MEMORY.UTIL.CRIT}-{$RESOURCE.UTIL.HYSTERESIS}
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000001f
+                  expression: min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.memory.util[{#SNMPINDEX}],10m)>{$MEMORY.UTIL.WARN} and min(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.memory.util[{#SNMPINDEX}],10m)<={$MEMORY.UTIL.CRIT}
+                  name: 'DATACOM DM4610: {#MEMORY_SLOT}: Utilização de memória elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.memory.util[{#SNMPINDEX}],10m)<{$MEMORY.UTIL.WARN}-{$RESOURCE.UTIL.HYSTERESIS}
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+          graph_prototypes:
+            - uuid: d4610000d46140008000000000000020
+              name: '{#MEMORY_SLOT}: Memory usage'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.memory.used[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: 2774A4
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.memory.available[{#SNMPINDEX}]
+        - uuid: d4610000d46140008000000000000021
+          name: Temperature sensor discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#SENSOR},1.3.6.1.4.1.3709.3.6.6.1.3.1.2]
+          key: datacom.dm4610.temperature.discovery
+          delay: 1h
+          lifetime: 30d
+          item_prototypes:
+            - uuid: d4610000d46140008000000000000022
+              name: '{#SENSOR}: Temperature'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.3.1.6.{#SNMPINDEX}]
+              key: datacom.dm4610.temperature.current[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.1'
+              tags:
+                - tag: component
+                  value: temperature
+            - uuid: d4610000d46140008000000000000023
+              name: '{#SENSOR}: High temperature limit'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.3.1.3.{#SNMPINDEX}]
+              key: datacom.dm4610.temperature.max[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.1'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: temperature
+            - uuid: d4610000d46140008000000000000026
+              name: '{#SENSOR}: Temperature status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.3.1.8.{#SNMPINDEX}]
+              key: datacom.dm4610.temperature.status[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado do sensor ambiental DmOS
+              tags:
+                - tag: component
+                  value: temperature
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000024
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.temperature.status[{#SNMPINDEX}])=3 and {$TEMP.ALERTS:"{#SENSOR}"}=1
+                  name: 'DATACOM DM4610: {#SENSOR}: Estado de temperatura crítico'
+                  priority: HIGH
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d46140008000000000000025
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.temperature.status[{#SNMPINDEX}])<>0 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.temperature.status[{#SNMPINDEX}])<>3 and {$TEMP.ALERTS:"{#SENSOR}"}=1
+                  name: 'DATACOM DM4610: {#SENSOR}: Temperatura fora da faixa normal'
+                  priority: WARNING
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: d4610000d46140008000000000000028
+              name: '{#SENSOR}: Temperature read state'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.3.1.7.{#SNMPINDEX}]
+              key: datacom.dm4610.temperature.read_state[{#SNMPINDEX}]
+              delay: 5m
+              valuemap:
+                name: Estado de leitura do sensor DmOS
+              tags:
+                - tag: component
+                  value: temperature
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000027
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.temperature.read_state[{#SNMPINDEX}])<>2 and {$TEMP.ALERTS:"{#SENSOR}"}=1
+                  name: 'DATACOM DM4610: {#SENSOR}: Falha na leitura do sensor de temperatura'
+                  priority: HIGH
+                  opdata: 'Estado da leitura: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: availability
+          graph_prototypes:
+            - uuid: d4610000d46140008000000000000029
+              name: '{#SENSOR}: Temperature'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.temperature.current[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.temperature.max[{#SNMPINDEX}]
+        - uuid: d4610000d4614000800000000000002a
+          name: Fan discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#FAN},1.3.6.1.4.1.3709.3.6.6.1.4.1.2]
+          key: datacom.dm4610.fan.discovery
+          delay: 1h
+          lifetime: 30d
+          item_prototypes:
+            - uuid: d4610000d4614000800000000000002b
+              name: '{#FAN}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.4.1.4.{#SNMPINDEX}]
+              key: datacom.dm4610.fan.speed[{#SNMPINDEX}]
+              delay: 3m
+              units: RPM
+              tags:
+                - tag: component
+                  value: fan
+            - uuid: d4610000d4614000800000000000002d
+              name: '{#FAN}: Status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.4.1.6.{#SNMPINDEX}]
+              key: datacom.dm4610.fan.status[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado do sensor ambiental DmOS
+              tags:
+                - tag: component
+                  value: fan
+              trigger_prototypes:
+                - uuid: d4610000d4614000800000000000002c
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.fan.status[{#SNMPINDEX}])<>0 and {$FAN.ALERTS:"{#FAN}"}=1
+                  name: 'DATACOM DM4610: {#FAN}: Estado da ventoinha anormal'
+                  priority: HIGH
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: d4610000d4614000800000000000002f
+              name: '{#FAN}: Read state'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.4.1.5.{#SNMPINDEX}]
+              key: datacom.dm4610.fan.read_state[{#SNMPINDEX}]
+              delay: 5m
+              valuemap:
+                name: Estado de leitura do sensor DmOS
+              tags:
+                - tag: component
+                  value: fan
+              trigger_prototypes:
+                - uuid: d4610000d4614000800000000000002e
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.fan.read_state[{#SNMPINDEX}])<>2 and {$FAN.ALERTS:"{#FAN}"}=1
+                  name: 'DATACOM DM4610: {#FAN}: Falha na leitura do sensor da ventoinha'
+                  priority: HIGH
+                  opdata: 'Estado da leitura: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: availability
+          graph_prototypes:
+            - uuid: d4610000d46140008000000000000030
+              name: '{#FAN}: Speed'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.fan.speed[{#SNMPINDEX}]
+        - uuid: d4610000d46140008000000000000031
+          name: Power supply discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#PSU_STATUS},1.3.6.1.4.1.3709.3.6.6.1.5.1.2]
+          key: datacom.dm4610.psu.discovery
+          delay: 1h
+          lifetime: 30d
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |-
+                  var data = JSON.parse(value);
+                  for (var i = 0; i < data.length; i++) {
+                    var p = String(data[i]['{#SNMPINDEX}']).split('.').map(Number);
+                    var n = p[0];
+                    if (n > 0 && p.length >= n + 1) {
+                      data[i]['{#PSU}'] = String.fromCharCode.apply(null, p.slice(1, n + 1));
+                    } else {
+                      data[i]['{#PSU}'] = data[i]['{#SNMPINDEX}'];
+                    }
+                  }
+                  return JSON.stringify(data);
+          item_prototypes:
+            - uuid: d4610000d46140008000000000000033
+              name: '{#PSU}: Status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.6.1.5.1.2.{#SNMPINDEX}]
+              key: datacom.dm4610.psu.status[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado da fonte DmOS
+              tags:
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000032
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.psu.status[{#SNMPINDEX}])<>0 and {$PSU.ALERTS:"{#PSU}"}=1
+                  name: 'DATACOM DM4610: {#PSU}: Falha na fonte de alimentação'
+                  priority: HIGH
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: availability
+        - uuid: d4610000d46140008000000000000034
+          name: Network interface discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFDESCR},1.3.6.1.2.1.2.2.1.2,{#IFTYPE},1.3.6.1.2.1.2.2.1.3,{#IFADMINSTATUS},1.3.6.1.2.1.2.2.1.7,{#IFOPERSTATUS},1.3.6.1.2.1.2.2.1.8,{#IFALIAS},1.3.6.1.2.1.31.1.1.1.18]
+          key: datacom.dm4610.interface.discovery
+          delay: 1h
+          lifetime: 30d
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFDESCR}'
+                value: '{$IF.NAME.MATCHES}'
+              - macro: '{#IFDESCR}'
+                value: '{$IF.NAME.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+              - macro: '{#IFTYPE}'
+                value: '{$IF.TYPE.MATCHES}'
+              - macro: '{#IFTYPE}'
+                value: '{$IF.TYPE.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          description: Discovers all physical Ethernet and GPON interfaces exposed by IF-MIB.
+          item_prototypes:
+            - uuid: d4610000d46140008000000000000035
+              name: '{#IFDESCR}: Administrative status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.7.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.admin[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado administrativo IF-MIB
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000037
+              name: '{#IFDESCR}: Operational status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.oper[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado operacional IF-MIB
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000036
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.oper[{#SNMPINDEX}])=2 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.admin[{#SNMPINDEX}])=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.oper[{#SNMPINDEX}],#2)=1 and {$IF.ALERTS:"{#IFDESCR}"}=1
+                  name: 'DATACOM DM4610: {#IFDESCR}: Link caiu'
+                  priority: AVERAGE
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.oper[{#SNMPINDEX}])<>2 or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.admin[{#SNMPINDEX}])<>1
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: d4610000d46140008000000000000039
+              name: '{#IFDESCR}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.15.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.speed[{#SNMPINDEX}]
+              delay: 5m
+              units: bps
+              preprocessing:
+                - type: CHECK_NOT_SUPPORTED
+                  parameters:
+                    - '-1'
+                  error_handler: CUSTOM_VALUE
+                  error_handler_params: '0'
+                - type: MULTIPLIER
+                  parameters:
+                    - '1000000'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000038
+                  expression: change(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])<0 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])>0 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.oper[{#SNMPINDEX}])=1 and {$IF.ALERTS:"{#IFDESCR}"}=1
+                  name: 'DATACOM DM4610: {#IFDESCR}: Velocidade do link foi reduzida'
+                  priority: INFO
+                  manual_close: 'YES'
+                  opdata: 'Velocidade: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: d4610000d4614000800000000000003a
+              name: '{#IFDESCR}: Bits received'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.6.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.bps[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d4614000800000000000003b
+              name: '{#IFDESCR}: Bits sent'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.10.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.bps[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d4614000800000000000003c
+              name: '{#IFDESCR}: Inbound unicast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.7.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.ucast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d4614000800000000000003d
+              name: '{#IFDESCR}: Outbound unicast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.11.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.ucast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d4614000800000000000003e
+              name: '{#IFDESCR}: Inbound multicast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.8.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.mcast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d4614000800000000000003f
+              name: '{#IFDESCR}: Outbound multicast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.12.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.mcast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000040
+              name: '{#IFDESCR}: Inbound broadcast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.9.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.bcast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000041
+              name: '{#IFDESCR}: Outbound broadcast packets'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.13.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.bcast[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000042
+              name: '{#IFDESCR}: Inbound errors'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.14.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.errors[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: eps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000046
+                  expression: avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.errors[{#SNMPINDEX}],5m)+avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.errors[{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN:"{#IFDESCR}"} and {$IF.ALERTS:"{#IFDESCR}"}=1
+                  name: 'DATACOM DM4610: {#IFDESCR}: Taxa sustentada de erros na interface'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.errors[{#SNMPINDEX}],5m)+max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.errors[{#SNMPINDEX}],5m)<{$IF.ERRORS.WARN:"{#IFDESCR}"}-{$IF.ERRORS.HYSTERESIS}
+                  opdata: 'Entrada: {ITEM.LASTVALUE1}; Saída: {ITEM.LASTVALUE2}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d46140008000000000000047
+                  expression: avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.discards[{#SNMPINDEX}],5m)+avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.discards[{#SNMPINDEX}],5m)>{$IF.DISCARDS.WARN:"{#IFDESCR}"} and {$IF.ALERTS:"{#IFDESCR}"}=1
+                  name: 'DATACOM DM4610: {#IFDESCR}: Taxa sustentada de descartes na interface'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.discards[{#SNMPINDEX}],5m)+max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.discards[{#SNMPINDEX}],5m)<{$IF.DISCARDS.WARN:"{#IFDESCR}"}-{$IF.DISCARDS.HYSTERESIS}
+                  opdata: 'Entrada: {ITEM.LASTVALUE1}; Saída: {ITEM.LASTVALUE2}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d46140008000000000000048
+                  expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])>0 and (avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.bps[{#SNMPINDEX}],5m)/last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])*100>{$IF.UTIL.MAX:"{#IFDESCR}"} or avg(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.bps[{#SNMPINDEX}],5m)/last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])*100>{$IF.UTIL.MAX:"{#IFDESCR}"})
+                  name: 'DATACOM DM4610: {#IFDESCR}: Utilização elevada da interface'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])=0 or (max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.in.bps[{#SNMPINDEX}],5m)/last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])*100<{$IF.UTIL.MAX:"{#IFDESCR}"}-{$IF.UTIL.HYSTERESIS} and max(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.out.bps[{#SNMPINDEX}],5m)/last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.interface.speed[{#SNMPINDEX}])*100<{$IF.UTIL.MAX:"{#IFDESCR}"}-{$IF.UTIL.HYSTERESIS})
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: d4610000d46140008000000000000043
+              name: '{#IFDESCR}: Outbound errors'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.20.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.errors[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: eps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000044
+              name: '{#IFDESCR}: Inbound discards'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.13.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.in.discards[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: dps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+            - uuid: d4610000d46140008000000000000045
+              name: '{#IFDESCR}: Outbound discards'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.19.{#SNMPINDEX}]
+              key: datacom.dm4610.interface.out.discards[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: dps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFDESCR}'
+          graph_prototypes:
+            - uuid: d4610000d46140008000000000000049
+              name: '{#IFDESCR}: Traffic'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.interface.in.bps[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.interface.out.bps[{#SNMPINDEX}]
+        - uuid: d4610000d4614000800000000000004a
+          name: Optical transceiver discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#TEMP_RAW},1.3.6.1.4.1.3709.3.6.8.1.1.1.1,{#IFNAME},1.3.6.1.2.1.2.2.1.2,{#DDM},1.3.6.1.4.1.3709.3.6.8.1.1.1.3,{#VENDOR},1.3.6.1.4.1.3709.3.6.11.3.1.5,{#SERIAL},1.3.6.1.4.1.3709.3.6.11.3.1.6,{#PART},1.3.6.1.4.1.3709.3.6.11.3.1.7,{#WAVELENGTH},1.3.6.1.4.1.3709.3.6.11.3.1.8]
+          key: datacom.dm4610.optical.discovery
+          delay: 1h
+          lifetime: 30d
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#DDM}'
+                value: ^1$
+              - macro: '{#IFNAME}'
+                value: '{$OPTICAL.PORT.MATCHES}'
+              - macro: '{#IFNAME}'
+                value: '{$OPTICAL.PORT.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          item_prototypes:
+            - uuid: d4610000d4614000800000000000004b
+              name: '{#IFNAME}: Operational status'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.oper[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado operacional IF-MIB
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000004c
+              name: '{#IFNAME}: Vendor'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.5.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.vendor[{#SNMPINDEX}]
+              delay: 1h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000004d
+              name: '{#IFNAME}: Serial number'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.6.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.serial[{#SNMPINDEX}]
+              delay: 1h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000004e
+              name: '{#IFNAME}: Part number'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.7.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.part[{#SNMPINDEX}]
+              delay: 1h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000004f
+              name: '{#IFNAME}: Wavelength'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.8.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.wavelength[{#SNMPINDEX}]
+              delay: 1h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000050
+              name: '{#IFNAME}: Temperature'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.8.1.1.1.1.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.temperature[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: d4610000d46140008000000000000069
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.high[{#SNMPINDEX}]))'
+                  name: 'DATACOM DM4610: {#IFNAME}: Temperatura óptica em nível crítico'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.low[{#SNMPINDEX}])+{$OPTICAL.TEMP.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.high[{#SNMPINDEX}])-{$OPTICAL.TEMP.HYSTERESIS}
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006a
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.warn.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.warn.high[{#SNMPINDEX}])) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.low[{#SNMPINDEX}]) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.alarm.high[{#SNMPINDEX}])'
+                  name: 'DATACOM DM4610: {#IFNAME}: Temperatura óptica em nível de atenção'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.warn.low[{#SNMPINDEX}])+{$OPTICAL.TEMP.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temperature[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.temp.warn.high[{#SNMPINDEX}])-{$OPTICAL.TEMP.HYSTERESIS}
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006b
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>-39 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.high[{#SNMPINDEX}]))'
+                  name: 'DATACOM DM4610: {#IFNAME}: Potência óptica Rx em nível crítico'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<=-39 or (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS})
+                  opdata: 'Rx: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006c
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>-39 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.warn.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.warn.high[{#SNMPINDEX}])) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.low[{#SNMPINDEX}]) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.alarm.high[{#SNMPINDEX}])'
+                  name: 'DATACOM DM4610: {#IFNAME}: Potência óptica Rx em nível de atenção'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<=-39 or (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.warn.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.rx.warn.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS})
+                  opdata: 'Rx: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006d
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.high[{#SNMPINDEX}]))'
+                  name: 'DATACOM DM4610: {#IFNAME}: Potência óptica Tx em nível crítico'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}
+                  opdata: 'Tx: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006e
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.warn.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.warn.high[{#SNMPINDEX}])) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.low[{#SNMPINDEX}]) and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.alarm.high[{#SNMPINDEX}])'
+                  name: 'DATACOM DM4610: {#IFNAME}: Potência óptica Tx em nível de atenção'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.warn.low[{#SNMPINDEX}])+{$OPTICAL.POWER.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.tx.warn.high[{#SNMPINDEX}])-{$OPTICAL.POWER.HYSTERESIS}
+                  opdata: 'Tx: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d4614000800000000000006f
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.voltage[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.volt.alarm.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.voltage[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.volt.alarm.high[{#SNMPINDEX}]))'
+                  name: 'DATACOM DM4610: {#IFNAME}: Tensão do transceptor em nível crítico'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.voltage[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.volt.alarm.low[{#SNMPINDEX}])+{$OPTICAL.VOLT.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.voltage[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.volt.alarm.high[{#SNMPINDEX}])-{$OPTICAL.VOLT.HYSTERESIS}
+                  opdata: 'Tensão: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+                - uuid: d4610000d46140008000000000000070
+                  expression: '{$OPTICAL.ALERTS:"{#IFNAME}"}=1 and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.oper[{#SNMPINDEX}])=1 and (last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias.alarm.low[{#SNMPINDEX}]) or last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias.alarm.high[{#SNMPINDEX}]))'
+                  name: 'DATACOM DM4610: {#IFNAME}: Corrente de bias do laser em nível crítico'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias[{#SNMPINDEX}])>last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias.alarm.low[{#SNMPINDEX}])+{$OPTICAL.BIAS.HYSTERESIS} and last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias[{#SNMPINDEX}])<last(/DATACOM DM4610 OLT by SNMP/datacom.dm4610.optical.bias.alarm.high[{#SNMPINDEX}])-{$OPTICAL.BIAS.HYSTERESIS}
+                  opdata: 'Bias: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: performance
+            - uuid: d4610000d46140008000000000000051
+              name: '{#IFNAME}: Voltage'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.8.1.1.1.2.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.voltage[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000052
+              name: '{#IFNAME}: Rx optical power'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.8.2.1.1.2.{#SNMPINDEX}.1]
+              key: datacom.dm4610.optical.rx[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000053
+              name: '{#IFNAME}: Tx optical power'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.8.2.1.1.3.{#SNMPINDEX}.1]
+              key: datacom.dm4610.optical.tx[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000054
+              name: '{#IFNAME}: Laser bias current'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.8.2.1.1.4.{#SNMPINDEX}.1]
+              key: datacom.dm4610.optical.bias[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.01'
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000055
+              name: '{#IFNAME}: Temperature alarm low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.10.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.temp.alarm.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000056
+              name: '{#IFNAME}: Temperature alarm high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.11.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.temp.alarm.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000057
+              name: '{#IFNAME}: Temperature warning low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.12.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.temp.warn.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000058
+              name: '{#IFNAME}: Temperature warning high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.13.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.temp.warn.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000059
+              name: '{#IFNAME}: Rx alarm low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.14.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.rx.alarm.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005a
+              name: '{#IFNAME}: Rx alarm high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.15.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.rx.alarm.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005b
+              name: '{#IFNAME}: Rx warning low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.16.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.rx.warn.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005c
+              name: '{#IFNAME}: Rx warning high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.17.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.rx.warn.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005d
+              name: '{#IFNAME}: Tx alarm low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.18.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.tx.alarm.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005e
+              name: '{#IFNAME}: Tx alarm high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.19.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.tx.alarm.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d4614000800000000000005f
+              name: '{#IFNAME}: Tx warning low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.20.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.tx.warn.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000060
+              name: '{#IFNAME}: Tx warning high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.21.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.tx.warn.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000061
+              name: '{#IFNAME}: Voltage alarm low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.22.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.volt.alarm.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000062
+              name: '{#IFNAME}: Voltage alarm high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.23.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.volt.alarm.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000063
+              name: '{#IFNAME}: Voltage warning low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.24.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.volt.warn.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000064
+              name: '{#IFNAME}: Voltage warning high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.25.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.volt.warn.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000065
+              name: '{#IFNAME}: Bias alarm low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.26.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.bias.alarm.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000066
+              name: '{#IFNAME}: Bias alarm high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.27.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.bias.alarm.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000067
+              name: '{#IFNAME}: Bias warning low'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.28.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.bias.warn.low[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: d4610000d46140008000000000000068
+              name: '{#IFNAME}: Bias warning high'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3709.3.6.11.3.1.29.{#SNMPINDEX}]
+              key: datacom.dm4610.optical.bias.warn.high[{#SNMPINDEX}]
+              delay: 1h
+              value_type: FLOAT
+              units: mA
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: optical
+                - tag: interface
+                  value: '{#IFNAME}'
+          graph_prototypes:
+            - uuid: d4610000d46140008000000000000071
+              name: '{#IFNAME}: Optical power'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.optical.rx[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: DATACOM DM4610 OLT by SNMP
+                    key: datacom.dm4610.optical.tx[{#SNMPINDEX}]
+      macros:
+        - macro: '{$CPU.UTIL.CRIT}'
+          value: '95'
+          description: Critical CPU utilization threshold, in percent.
+        - macro: '{$CPU.UTIL.WARN}'
+          value: '80'
+          description: Warning CPU utilization threshold, in percent.
+        - macro: '{$FAN.ALERTS}'
+          value: '1'
+          description: Enable fan alerts. Use the fan name as context with value 0 to suppress one fan.
+        - macro: '{$ICMP.LOSS.WARN}'
+          value: '20'
+          description: Warning ICMP packet loss threshold, in percent.
+        - macro: '{$ICMP.RESPONSE.WARN}'
+          value: '0.15'
+          description: Warning ICMP response time threshold, in seconds.
+        - macro: '{$IF.ALERTS}'
+          value: '1'
+          description: Enable interface alerts. Use interface name as context with value 0 to suppress one interface.
+        - macro: '{$IF.DISCARDS.HYSTERESIS}'
+          value: '2'
+          description: Recovery margin for discards per second.
+        - macro: '{$IF.DISCARDS.WARN}'
+          value: '10'
+          description: Sustained interface discard rate warning threshold.
+        - macro: '{$IF.ERRORS.HYSTERESIS}'
+          value: '0.5'
+          description: Recovery margin for errors per second.
+        - macro: '{$IF.ERRORS.WARN}'
+          value: '1'
+          description: Sustained interface error rate warning threshold.
+        - macro: '{$IF.NAME.MATCHES}'
+          value: .*
+          description: Interface names to discover.
+        - macro: '{$IF.NAME.NOT_MATCHES}'
+          value: ^$
+          description: Interface names to exclude.
+        - macro: '{$IF.TYPE.MATCHES}'
+          value: .*
+          description: IF-MIB types to discover.
+        - macro: '{$IF.TYPE.NOT_MATCHES}'
+          value: ^$
+          description: IF-MIB types to exclude.
+        - macro: '{$IF.UTIL.HYSTERESIS}'
+          value: '5'
+          description: Recovery margin for utilization percentage.
+        - macro: '{$IF.UTIL.MAX}'
+          value: '90'
+          description: Sustained interface utilization warning threshold, in percent.
+        - macro: '{$MEMORY.UTIL.CRIT}'
+          value: '95'
+          description: Critical memory utilization threshold, in percent.
+        - macro: '{$MEMORY.UTIL.WARN}'
+          value: '80'
+          description: Warning memory utilization threshold, in percent.
+        - macro: '{$OPTICAL.ALERTS}'
+          value: '1'
+          description: Enable optical alerts. Use interface name as context with value 0 to suppress one module.
+        - macro: '{$OPTICAL.BIAS.HYSTERESIS}'
+          value: '0.5'
+          description: Recovery margin for laser bias current, in mA.
+        - macro: '{$OPTICAL.PORT.MATCHES}'
+          value: .*
+          description: Optical interface names to discover.
+        - macro: '{$OPTICAL.PORT.NOT_MATCHES}'
+          value: ^$
+          description: Optical interface names to exclude.
+        - macro: '{$OPTICAL.POWER.HYSTERESIS}'
+          value: '0.5'
+          description: Recovery margin for optical power, in dB.
+        - macro: '{$OPTICAL.TEMP.HYSTERESIS}'
+          value: '2'
+          description: Recovery margin for optical temperature, in degrees Celsius.
+        - macro: '{$OPTICAL.VOLT.HYSTERESIS}'
+          value: '0.05'
+          description: Recovery margin for transceiver voltage, in volts.
+        - macro: '{$PSU.ALERTS}'
+          value: '1'
+          description: Enable PSU alerts. Use PSU name as context with value 0 to suppress an intentionally absent PSU.
+        - macro: '{$RESOURCE.UTIL.HYSTERESIS}'
+          value: '5'
+          description: Recovery margin for CPU and memory utilization.
+        - macro: '{$SNMP.TIMEOUT}'
+          value: 5m
+          description: Time without SNMP availability before alerting.
+        - macro: '{$TEMP.ALERTS}'
+          value: '1'
+          description: Enable temperature alerts. Use sensor name as context with value 0 to suppress one sensor.
+      valuemaps:
+        - uuid: d4610000d46140008000000000000072
+          name: Estado do serviço
+          mappings:
+            - value: '0'
+              newvalue: Inativo
+            - value: '1'
+              newvalue: Ativo
+        - uuid: d4610000d46140008000000000000073
+          name: Disponibilidade do host no Zabbix
+          mappings:
+            - value: '0'
+              newvalue: Indisponível
+            - value: '1'
+              newvalue: Disponível
+            - value: '2'
+              newvalue: Desconhecido
+        - uuid: d4610000d46140008000000000000074
+          name: Estado administrativo IF-MIB
+          mappings:
+            - value: '1'
+              newvalue: Ativo
+            - value: '2'
+              newvalue: Inativo
+            - value: '3'
+              newvalue: Em teste
+        - uuid: d4610000d46140008000000000000075
+          name: Estado operacional IF-MIB
+          mappings:
+            - value: '1'
+              newvalue: Ativo
+            - value: '2'
+              newvalue: Inativo
+            - value: '3'
+              newvalue: Em teste
+            - value: '4'
+              newvalue: Desconhecido
+            - value: '5'
+              newvalue: Dormente
+            - value: '6'
+              newvalue: Não presente
+            - value: '7'
+              newvalue: Camada inferior inativa
+        - uuid: d4610000d46140008000000000000076
+          name: Estado da fonte DmOS
+          mappings:
+            - value: '0'
+              newvalue: OK
+            - value: '1'
+              newvalue: Falha na entrada de energia
+            - value: '2'
+              newvalue: Falha no fusível
+            - value: '3'
+              newvalue: Erro
+        - uuid: d4610000d46140008000000000000077
+          name: Estado do sensor ambiental DmOS
+          mappings:
+            - value: '-2'
+              newvalue: Falha
+            - value: '-1'
+              newvalue: Erro
+            - value: '0'
+              newvalue: Normal
+            - value: '1'
+              newvalue: Alto
+            - value: '2'
+              newvalue: Baixo
+            - value: '3'
+              newvalue: Crítico
+        - uuid: d4610000d46140008000000000000078
+          name: Estado de leitura do sensor DmOS
+          mappings:
+            - value: '1'
+              newvalue: Anormal
+            - value: '2'
+              newvalue: Normal

@@ -1,0 +1,16 @@
+# Coletas e arquivos de trabalho locais
+.work/
+*.log
+*.tmp
+*.txt.gz
+
+# Pacotes gerados localmente
+*.tar.gz
+*.zip
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

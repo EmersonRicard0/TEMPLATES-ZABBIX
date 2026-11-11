@@ -1,0 +1,935 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 36bff6c29af64692839d077febfc7079
+      name: Templates/Network devices
+  templates:
+    - uuid: c6100000c61040008000000000000043
+      template: ZTE ZXA10 C610 OLT by SNMP
+      name: ZTE ZXA10 C610 OLT by SNMP
+      description: Template autônomo para Zabbix 8.0, validado com coleta numérica de uma ZTE ZXA10 C610 V1.2.2. Monitora disponibilidade, sistema, CPU, memória, fontes, placas, interfaces físicas e contagem de ONUs por PON. OIDs numéricos eliminam a necessidade de MIBs. Nenhum IP ou comunidade SNMP está gravado.
+      vendor:
+        name: ITManage
+        version: 8.0-1
+      groups:
+        - name: Templates/Network devices
+      items:
+        - uuid: c6100000c61040008000000000000001
+          name: Ping ICMP
+          type: SIMPLE
+          key: icmpping
+          valuemap:
+            name: Estado do serviço
+          tags:
+            - tag: component
+              value: disponibilidade
+          triggers:
+            - uuid: c6100000c61040008000000000000002
+              expression: max(/ZTE ZXA10 C610 OLT by SNMP/icmpping,#3)=0
+              name: 'ZTE C610: Indisponível por ICMP'
+              priority: HIGH
+              description: As três últimas verificações ICMP falharam.
+              tags:
+                - tag: scope
+                  value: disponibilidade
+        - uuid: c6100000c61040008000000000000003
+          name: Perda de pacotes ICMP
+          type: SIMPLE
+          key: icmppingloss
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: rede
+          triggers:
+            - uuid: c6100000c61040008000000000000004
+              expression: min(/ZTE ZXA10 C610 OLT by SNMP/icmppingloss,5m)>{$ICMP.LOSS.WARN} and min(/ZTE ZXA10 C610 OLT by SNMP/icmppingloss,5m)<100
+              name: 'ZTE C610: Perda de pacotes ICMP elevada'
+              priority: WARNING
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/icmppingloss,5m)<{$ICMP.LOSS.WARN}-5
+              opdata: 'Perda: {ITEM.LASTVALUE1}'
+              tags:
+                - tag: scope
+                  value: desempenho
+        - uuid: c6100000c61040008000000000000005
+          name: Tempo de resposta ICMP
+          type: SIMPLE
+          key: icmppingsec
+          value_type: FLOAT
+          units: s
+          tags:
+            - tag: component
+              value: rede
+          triggers:
+            - uuid: c6100000c61040008000000000000006
+              expression: avg(/ZTE ZXA10 C610 OLT by SNMP/icmppingsec,5m)>{$ICMP.RESPONSE.WARN}
+              name: 'ZTE C610: Tempo de resposta ICMP elevado'
+              priority: WARNING
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/icmppingsec,5m)<{$ICMP.RESPONSE.WARN}*0.8
+              opdata: 'Latência: {ITEM.LASTVALUE1}'
+              tags:
+                - tag: scope
+                  value: desempenho
+        - uuid: c6100000c61040008000000000000007
+          name: Disponibilidade do agente SNMP
+          type: INTERNAL
+          key: zabbix[host,snmp,available]
+          valuemap:
+            name: Disponibilidade do host no Zabbix
+          tags:
+            - tag: component
+              value: disponibilidade
+          triggers:
+            - uuid: c6100000c61040008000000000000008
+              expression: max(/ZTE ZXA10 C610 OLT by SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0
+              name: 'ZTE C610: Sem coleta de dados SNMP'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: disponibilidade
+        - uuid: c6100000c61040008000000000000009
+          name: 'Sistema: Descrição'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.1.0]
+          key: zte.c610.system.description
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: HARDWARE
+          tags:
+            - tag: component
+              value: sistema
+        - uuid: c6100000c6104000800000000000000a
+          name: 'Sistema: Identificador do objeto'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.2.0]
+          key: zte.c610.system.objectid
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: sistema
+        - uuid: c6100000c6104000800000000000000c
+          name: 'Sistema: Uptime do agente SNMP'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.3.0]
+          key: zte.c610.system.uptime
+          delay: 3m
+          units: uptime
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: sistema
+          triggers:
+            - uuid: c6100000c6104000800000000000000b
+              expression: change(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.system.uptime)<0
+              name: 'ZTE C610: Uptime do agente SNMP foi reiniciado'
+              priority: WARNING
+              description: O contador de uptime SNMP foi reiniciado. Isso pode indicar reinicialização da OLT ou somente do agente SNMP.
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: aviso
+        - uuid: c6100000c6104000800000000000000d
+          name: 'Sistema: Contato'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.4.0]
+          key: zte.c610.system.contact
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: CONTACT
+          tags:
+            - tag: component
+              value: sistema
+        - uuid: c6100000c6104000800000000000000f
+          name: 'Sistema: Nome'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.5.0]
+          key: zte.c610.system.name
+          delay: 15m
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: NAME
+          tags:
+            - tag: component
+              value: sistema
+          triggers:
+            - uuid: c6100000c6104000800000000000000e
+              expression: last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.system.name,#1)<>last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.system.name,#2) and length(last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.system.name))>0
+              name: 'ZTE C610: Nome do sistema foi alterado'
+              priority: INFO
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: aviso
+        - uuid: c6100000c61040008000000000000010
+          name: 'Sistema: Localização'
+          type: SNMP_AGENT
+          snmp_oid: get[1.3.6.1.2.1.1.6.0]
+          key: zte.c610.system.location
+          delay: 1h
+          value_type: CHAR
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          inventory_link: LOCATION
+          tags:
+            - tag: component
+              value: sistema
+      discovery_rules:
+        - uuid: c6100000c61040008000000000000011
+          name: Descoberta de interfaces de rede
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFNAME},1.3.6.1.2.1.31.1.1.1.1,{#IFTYPE},1.3.6.1.2.1.2.2.1.3,{#IFADMINSTATUS},1.3.6.1.2.1.2.2.1.7,{#IFOPERSTATUS},1.3.6.1.2.1.2.2.1.8]
+          key: zte.c610.interface.discovery
+          delay: 1h
+          lifetime: 30d
+          description: Descobre as interfaces físicas expostas pelo IF-MIB usando ifName, pois ifDescr é vazio nesta OLT.
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: '{$IF.NAME.MATCHES}'
+              - macro: '{#IFNAME}'
+                value: '{$IF.NAME.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          item_prototypes:
+            - uuid: c6100000c61040008000000000000012
+              name: 'Interface {#IFNAME}: Estado administrativo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.7.{#SNMPINDEX}]
+              key: zte.c610.interface.admin[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado administrativo IF-MIB
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: c6100000c61040008000000000000014
+              name: 'Interface {#IFNAME}: Estado operacional'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}]
+              key: zte.c610.interface.oper[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado operacional IF-MIB
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: c6100000c61040008000000000000013
+                  expression: last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.oper[{#SNMPINDEX}])=2 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.admin[{#SNMPINDEX}])=1 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.oper[{#SNMPINDEX}],#2)=1 and {$IF.ALERTS:"{#IFNAME}"}=1
+                  name: 'ZTE C610: Interface {#IFNAME} caiu'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.oper[{#SNMPINDEX}])<>2 or last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.admin[{#SNMPINDEX}])<>1
+                  description: Abre somente quando uma interface administrativamente ativa muda de ativa para inativa. Portas já inativas ao vincular o template não geram evento inicial.
+                  opdata: 'Estado: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: disponibilidade
+            - uuid: c6100000c61040008000000000000015
+              name: 'Interface {#IFNAME}: Velocidade'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.15.{#SNMPINDEX}]
+              key: zte.c610.interface.speed[{#SNMPINDEX}]
+              delay: 1h
+              units: bps
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '1000000'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: c6100000c61040008000000000000016
+              name: 'Interface {#IFNAME}: Bits recebidos'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.6.{#SNMPINDEX}]
+              key: zte.c610.interface.in.bps[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: c6100000c61040008000000000000017
+              name: 'Interface {#IFNAME}: Bits enviados'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.31.1.1.1.10.{#SNMPINDEX}]
+              key: zte.c610.interface.out.bps[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: c6100000c61040008000000000000019
+              name: 'Interface {#IFNAME}: Erros de entrada por segundo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.14.{#SNMPINDEX}]
+              key: zte.c610.interface.in.errors[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: c6100000c61040008000000000000018
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.in.errors[{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN} and {$IF.ALERTS:"{#IFNAME}"}=1
+                  name: 'ZTE C610: Interface {#IFNAME}: erros de entrada por segundo acima do limite'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.in.errors[{#SNMPINDEX}],5m)<{$IF.ERRORS.WARN}-{$IF.ERRORS.HYSTERESIS}
+                  opdata: 'Taxa: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+            - uuid: c6100000c6104000800000000000001b
+              name: 'Interface {#IFNAME}: Erros de saída por segundo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.20.{#SNMPINDEX}]
+              key: zte.c610.interface.out.errors[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: c6100000c6104000800000000000001a
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.out.errors[{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN} and {$IF.ALERTS:"{#IFNAME}"}=1
+                  name: 'ZTE C610: Interface {#IFNAME}: erros de saída por segundo acima do limite'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.out.errors[{#SNMPINDEX}],5m)<{$IF.ERRORS.WARN}-{$IF.ERRORS.HYSTERESIS}
+                  opdata: 'Taxa: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+            - uuid: c6100000c6104000800000000000001d
+              name: 'Interface {#IFNAME}: Descartes de entrada por segundo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.13.{#SNMPINDEX}]
+              key: zte.c610.interface.in.discards[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: c6100000c6104000800000000000001c
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.in.discards[{#SNMPINDEX}],5m)>{$IF.DISCARDS.WARN} and {$IF.ALERTS:"{#IFNAME}"}=1
+                  name: 'ZTE C610: Interface {#IFNAME}: descartes de entrada por segundo acima do limite'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.in.discards[{#SNMPINDEX}],5m)<{$IF.DISCARDS.WARN}-{$IF.DISCARDS.HYSTERESIS}
+                  opdata: 'Taxa: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+            - uuid: c6100000c6104000800000000000001f
+              name: 'Interface {#IFNAME}: Descartes de saída por segundo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.19.{#SNMPINDEX}]
+              key: zte.c610.interface.out.discards[{#SNMPINDEX}]
+              delay: 3m
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters: []
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: c6100000c6104000800000000000001e
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.out.discards[{#SNMPINDEX}],5m)>{$IF.DISCARDS.WARN} and {$IF.ALERTS:"{#IFNAME}"}=1
+                  name: 'ZTE C610: Interface {#IFNAME}: descartes de saída por segundo acima do limite'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.interface.out.discards[{#SNMPINDEX}],5m)<{$IF.DISCARDS.WARN}-{$IF.DISCARDS.HYSTERESIS}
+                  opdata: 'Taxa: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+          graph_prototypes:
+            - uuid: c6100000c61040008000000000000020
+              name: 'Interface {#IFNAME}: Tráfego'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.interface.in.bps[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: 2774A4
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.interface.out.bps[{#SNMPINDEX}]
+        - uuid: c6100000c61040008000000000000021
+          name: Descoberta de portas PON e contadores de ONU
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#PON},1.3.6.1.2.1.31.1.1.1.1,{#AUTHORIZED},1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.14]
+          key: zte.c610.pon.discovery
+          delay: 1h
+          lifetime: 30d
+          description: Relaciona o ifIndex de cada gpon_olt com a tabela ZTE de ONUs autorizadas e online.
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#PON}'
+                value: ^gpon_olt[-_/].*
+              - macro: '{#AUTHORIZED}'
+                value: ^[0-9]+$
+          item_prototypes:
+            - uuid: c6100000c61040008000000000000022
+              name: 'PON {#PON}: Estado operacional'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}]
+              key: zte.c610.pon.oper[{#SNMPINDEX}]
+              delay: 3m
+              valuemap:
+                name: Estado operacional IF-MIB
+              tags:
+                - tag: component
+                  value: pon
+                - tag: pon
+                  value: '{#PON}'
+            - uuid: c6100000c61040008000000000000023
+              name: 'PON {#PON}: ONUs autorizadas'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.14.{#SNMPINDEX}]
+              key: zte.c610.pon.authorized[{#SNMPINDEX}]
+              delay: 3m
+              tags:
+                - tag: component
+                  value: pon
+                - tag: pon
+                  value: '{#PON}'
+            - uuid: c6100000c61040008000000000000026
+              name: 'PON {#PON}: ONUs online'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.15.{#SNMPINDEX}]
+              key: zte.c610.pon.online[{#SNMPINDEX}]
+              delay: 3m
+              tags:
+                - tag: component
+                  value: pon
+                - tag: pon
+                  value: '{#PON}'
+              trigger_prototypes:
+                - uuid: c6100000c61040008000000000000024
+                  expression: '{$PON.ONU.DROP.ALERTS:"{#PON}"}=1 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.oper[{#SNMPINDEX}])=1 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}],#2)>0 and change(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}])<=-{$PON.ONU.DROP.MIN} and (last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}],#2)-last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}]))*100/last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}],#2)>={$PON.ONU.DROP.PCT}'
+                  name: 'ZTE C610: PON {#PON}: queda em massa de ONUs'
+                  priority: HIGH
+                  description: Detecta redução repentina simultânea em quantidade e percentual. O evento não abre se a própria porta PON estiver inativa; nesse caso, o alerta de queda da interface sinaliza a falha.
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}])>=max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}],15m)-1 or last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.oper[{#SNMPINDEX}])<>1 or {$PON.ONU.DROP.ALERTS:"{#PON}"}=0
+                  opdata: 'ONUs online: {ITEM.LASTVALUE1}'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: scope
+                      value: disponibilidade
+                - uuid: c6100000c61040008000000000000025
+                  expression: '{$PON.ZERO.ALERTS:"{#PON}"}=1 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.authorized[{#SNMPINDEX}])>0 and last(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.oper[{#SNMPINDEX}])=1 and max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.pon.online[{#SNMPINDEX}],5m)=0'
+                  name: 'ZTE C610: PON {#PON}: nenhuma ONU online'
+                  priority: HIGH
+                  description: Desativado por padrão. Ative após confirmar que esta PON deve possuir ONUs online.
+                  opdata: 'ONUs online: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: disponibilidade
+            - uuid: c6100000c61040008000000000000027
+              name: 'PON {#PON}: ONUs offline'
+              type: CALCULATED
+              key: zte.c610.pon.offline[{#SNMPINDEX}]
+              delay: 3m
+              params: last(//zte.c610.pon.authorized[{#SNMPINDEX}])-last(//zte.c610.pon.online[{#SNMPINDEX}])
+              tags:
+                - tag: component
+                  value: pon
+                - tag: pon
+                  value: '{#PON}'
+              preprocessing:
+                - type: IN_RANGE
+                  parameters:
+                    - '0'
+                    - ''
+                  error_handler: DISCARD_VALUE
+          graph_prototypes:
+            - uuid: c6100000c61040008000000000000028
+              name: 'PON {#PON}: Quantidade de ONUs'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.pon.authorized[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: 2774A4
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.pon.online[{#SNMPINDEX}]
+                - sortorder: '2'
+                  color: F63100
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.pon.offline[{#SNMPINDEX}]
+        - uuid: c6100000c61040008000000000000029
+          name: Descoberta de recursos da controladora
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#RESOURCE},1.3.6.1.4.1.3902.3.6002.2.1.1.13]
+          key: zte.c610.resource.discovery
+          delay: 1h
+          lifetime: 30d
+          filter:
+            conditions:
+              - macro: '{#RESOURCE}'
+                value: .+
+          item_prototypes:
+            - uuid: c6100000c6104000800000000000002c
+              name: 'Recurso {#RESOURCE}: Utilização de CPU'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.1.1.8.{#SNMPINDEX}]
+              key: zte.c610.resource.cpu[{#SNMPINDEX}]
+              delay: 3m
+              units: '%'
+              tags:
+                - tag: component
+                  value: cpu
+                - tag: recurso
+                  value: '{#RESOURCE}'
+              trigger_prototypes:
+                - uuid: c6100000c6104000800000000000002a
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.cpu[{#SNMPINDEX}],5m)>{$CPU.UTIL.CRIT}
+                  name: 'ZTE C610: Recurso {#RESOURCE}: utilização de CPU crítica'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.cpu[{#SNMPINDEX}],5m)<{$CPU.UTIL.CRIT}-{$RESOURCE.HYSTERESIS}
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+                - uuid: c6100000c6104000800000000000002b
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.cpu[{#SNMPINDEX}],5m)>{$CPU.UTIL.WARN} and min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.cpu[{#SNMPINDEX}],5m)<={$CPU.UTIL.CRIT}
+                  name: 'ZTE C610: Recurso {#RESOURCE}: utilização de CPU elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.cpu[{#SNMPINDEX}],5m)<{$CPU.UTIL.WARN}-{$RESOURCE.HYSTERESIS}
+                  opdata: 'CPU: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+            - uuid: c6100000c6104000800000000000002f
+              name: 'Recurso {#RESOURCE}: Utilização de memória'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.1.1.6.{#SNMPINDEX}]
+              key: zte.c610.resource.memory[{#SNMPINDEX}]
+              delay: 3m
+              units: '%'
+              tags:
+                - tag: component
+                  value: memória
+                - tag: recurso
+                  value: '{#RESOURCE}'
+              trigger_prototypes:
+                - uuid: c6100000c6104000800000000000002d
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.memory[{#SNMPINDEX}],10m)>{$MEMORY.UTIL.CRIT}
+                  name: 'ZTE C610: Recurso {#RESOURCE}: utilização de memória crítica'
+                  priority: HIGH
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.memory[{#SNMPINDEX}],10m)<{$MEMORY.UTIL.CRIT}-{$RESOURCE.HYSTERESIS}
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+                - uuid: c6100000c6104000800000000000002e
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.memory[{#SNMPINDEX}],10m)>{$MEMORY.UTIL.WARN} and min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.memory[{#SNMPINDEX}],10m)<={$MEMORY.UTIL.CRIT}
+                  name: 'ZTE C610: Recurso {#RESOURCE}: utilização de memória elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.resource.memory[{#SNMPINDEX}],10m)<{$MEMORY.UTIL.WARN}-{$RESOURCE.HYSTERESIS}
+                  opdata: 'Memória: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+          graph_prototypes:
+            - uuid: c6100000c61040008000000000000030
+              name: 'Recurso {#RESOURCE}: CPU e memória'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.resource.cpu[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: 2774A4
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.resource.memory[{#SNMPINDEX}]
+        - uuid: c6100000c61040008000000000000031
+          name: Descoberta de fontes de alimentação
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#PSU},1.3.6.1.4.1.3902.3.6002.2.6.2.1.10]
+          key: zte.c610.psu.discovery
+          delay: 1h
+          lifetime: 30d
+          filter:
+            conditions:
+              - macro: '{#PSU}'
+                value: .+
+          item_prototypes:
+            - uuid: c6100000c61040008000000000000032
+              name: 'Fonte {#SNMPINDEX}: Modelo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.6.2.1.10.{#SNMPINDEX}]
+              key: zte.c610.psu.model[{#SNMPINDEX}]
+              delay: 6h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: energia
+            - uuid: c6100000c61040008000000000000033
+              name: 'Fonte {#SNMPINDEX}: Potência nominal'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.6.2.1.16.{#SNMPINDEX}]
+              key: zte.c610.psu.rated[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: W
+              preprocessing:
+                - type: REGEX
+                  parameters:
+                    - ^\s*([-+]?[0-9]+(?:\.[0-9]+)?)
+                    - \1
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: energia
+            - uuid: c6100000c61040008000000000000034
+              name: 'Fonte {#SNMPINDEX}: Potência consumida'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.6.2.1.17.{#SNMPINDEX}]
+              key: zte.c610.psu.power[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: W
+              preprocessing:
+                - type: REGEX
+                  parameters:
+                    - ^\s*([-+]?[0-9]+(?:\.[0-9]+)?)
+                    - \1
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: energia
+            - uuid: c6100000c61040008000000000000036
+              name: 'Fonte {#SNMPINDEX}: Utilização'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.6.2.1.18.{#SNMPINDEX}]
+              key: zte.c610.psu.usage[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: '%'
+              preprocessing:
+                - type: REGEX
+                  parameters:
+                    - ^\s*([-+]?[0-9]+(?:\.[0-9]+)?)
+                    - \1
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: energia
+              trigger_prototypes:
+                - uuid: c6100000c61040008000000000000035
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.psu.usage[{#SNMPINDEX}],10m)>{$PSU.UTIL.WARN}
+                  name: 'ZTE C610: Fonte {#SNMPINDEX}: utilização elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.psu.usage[{#SNMPINDEX}],10m)<{$PSU.UTIL.WARN}-{$RESOURCE.HYSTERESIS}
+                  opdata: 'Utilização: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+            - uuid: c6100000c61040008000000000000038
+              name: 'Fonte {#SNMPINDEX}: Temperatura'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.3.6002.2.6.2.1.19.{#SNMPINDEX}]
+              key: zte.c610.psu.temperature[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: REGEX
+                  parameters:
+                    - ^\s*([-+]?[0-9]+(?:\.[0-9]+)?)
+                    - \1
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: energia
+              trigger_prototypes:
+                - uuid: c6100000c61040008000000000000037
+                  expression: min(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.psu.temperature[{#SNMPINDEX}],5m)>{$PSU.TEMP.WARN}
+                  name: 'ZTE C610: Fonte {#SNMPINDEX}: temperatura elevada'
+                  priority: WARNING
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: max(/ZTE ZXA10 C610 OLT by SNMP/zte.c610.psu.temperature[{#SNMPINDEX}],5m)<{$PSU.TEMP.WARN}-{$TEMP.HYSTERESIS}
+                  opdata: 'Temperatura: {ITEM.LASTVALUE1}'
+                  tags:
+                    - tag: scope
+                      value: desempenho
+          graph_prototypes:
+            - uuid: c6100000c61040008000000000000039
+              name: 'Fonte {#SNMPINDEX}: Energia e temperatura'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.psu.power[{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: F63100
+                  yaxisside: RIGHT
+                  item:
+                    host: ZTE ZXA10 C610 OLT by SNMP
+                    key: zte.c610.psu.temperature[{#SNMPINDEX}]
+        - uuid: c6100000c6104000800000000000003a
+          name: Descoberta de placas instaladas
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#CARD},1.3.6.1.4.1.3902.1082.10.1.2.4.1.4.1.1,{#CARDSTATUS},1.3.6.1.4.1.3902.1082.10.1.2.4.1.5.1.1]
+          key: zte.c610.card.discovery
+          delay: 1h
+          lifetime: 30d
+          filter:
+            conditions:
+              - macro: '{#CARD}'
+                value: .+
+          item_prototypes:
+            - uuid: c6100000c6104000800000000000003b
+              name: 'Placa {#SNMPINDEX} {#CARD}: Modelo'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.10.1.2.4.1.4.1.1.{#SNMPINDEX}]
+              key: zte.c610.card.model[{#SNMPINDEX}]
+              delay: 6h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: inventário
+            - uuid: c6100000c6104000800000000000003c
+              name: 'Placa {#SNMPINDEX} {#CARD}: Estado'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.10.1.2.4.1.5.1.1.{#SNMPINDEX}]
+              key: zte.c610.card.status[{#SNMPINDEX}]
+              delay: 5m
+              description: Código bruto de estado fornecido pela tabela proprietária ZTE. O valor 1 foi observado em todas as placas presentes.
+              tags:
+                - tag: component
+                  value: inventário
+            - uuid: c6100000c6104000800000000000003d
+              name: 'Placa {#SNMPINDEX} {#CARD}: Número de série'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.10.1.2.4.1.14.1.1.{#SNMPINDEX}]
+              key: zte.c610.card.serial[{#SNMPINDEX}]
+              delay: 6h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: inventário
+            - uuid: c6100000c6104000800000000000003e
+              name: 'Placa {#SNMPINDEX} {#CARD}: Versão de software'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.10.1.2.4.1.23.1.1.{#SNMPINDEX}]
+              key: zte.c610.card.software[{#SNMPINDEX}]
+              delay: 6h
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+              tags:
+                - tag: component
+                  value: inventário
+      macros:
+        - macro: '{$CPU.UTIL.CRIT}'
+          value: '95'
+          description: Limite crítico de utilização da CPU, em percentual.
+        - macro: '{$CPU.UTIL.WARN}'
+          value: '80'
+          description: Limite de atenção da utilização da CPU, em percentual.
+        - macro: '{$ICMP.LOSS.WARN}'
+          value: '20'
+          description: Limite de perda de pacotes ICMP, em percentual.
+        - macro: '{$ICMP.RESPONSE.WARN}'
+          value: '0.15'
+          description: Limite do tempo de resposta ICMP, em segundos.
+        - macro: '{$IF.ALERTS}'
+          value: '1'
+          description: Ativa alertas de interfaces. Use o nome da interface como contexto com valor 0 para suprimi-la.
+        - macro: '{$IF.DISCARDS.HYSTERESIS}'
+          value: '2'
+          description: Margem de recuperação para descartes por segundo.
+        - macro: '{$IF.DISCARDS.WARN}'
+          value: '10'
+          description: Limite sustentado de descartes por segundo.
+        - macro: '{$IF.ERRORS.HYSTERESIS}'
+          value: '0.5'
+          description: Margem de recuperação para erros por segundo.
+        - macro: '{$IF.ERRORS.WARN}'
+          value: '1'
+          description: Limite sustentado de erros por segundo.
+        - macro: '{$IF.NAME.MATCHES}'
+          value: ^(xgei|gei|gpon_olt)[-_/].*
+          description: Nomes de interfaces que serão descobertas.
+        - macro: '{$IF.NAME.NOT_MATCHES}'
+          value: ^$
+          description: Nomes de interfaces que serão excluídas.
+        - macro: '{$MEMORY.UTIL.CRIT}'
+          value: '95'
+          description: Limite crítico de utilização da memória, em percentual.
+        - macro: '{$MEMORY.UTIL.WARN}'
+          value: '85'
+          description: Limite de atenção da utilização da memória, em percentual.
+        - macro: '{$PON.ONU.DROP.ALERTS}'
+          value: '1'
+          description: Ativa o alerta de queda em massa. Use o nome da PON como contexto com valor 0 para suprimi-la.
+        - macro: '{$PON.ONU.DROP.MIN}'
+          value: '5'
+          description: Quantidade mínima de ONUs que devem cair entre duas coletas.
+        - macro: '{$PON.ONU.DROP.PCT}'
+          value: '20'
+          description: Percentual mínimo de ONUs online que devem cair entre duas coletas.
+        - macro: '{$PON.ZERO.ALERTS}'
+          value: '0'
+          description: Alerta de nenhuma ONU online. Desativado por padrão até confronto com a configuração da porta.
+        - macro: '{$PSU.TEMP.WARN}'
+          value: '60'
+          description: Limite de temperatura da fonte, em graus Celsius.
+        - macro: '{$PSU.UTIL.WARN}'
+          value: '90'
+          description: Limite de utilização da fonte, em percentual.
+        - macro: '{$RESOURCE.HYSTERESIS}'
+          value: '5'
+          description: Margem de recuperação para CPU, memória e fonte.
+        - macro: '{$SNMP.TIMEOUT}'
+          value: 5m
+          description: Tempo sem disponibilidade SNMP antes de alertar.
+        - macro: '{$TEMP.HYSTERESIS}'
+          value: '5'
+          description: Margem de recuperação de temperatura, em graus Celsius.
+      valuemaps:
+        - uuid: c6100000c6104000800000000000003f
+          name: Estado do serviço
+          mappings:
+            - value: '0'
+              newvalue: Inativo
+            - value: '1'
+              newvalue: Ativo
+        - uuid: c6100000c61040008000000000000040
+          name: Disponibilidade do host no Zabbix
+          mappings:
+            - value: '0'
+              newvalue: Indisponível
+            - value: '1'
+              newvalue: Disponível
+            - value: '2'
+              newvalue: Desconhecido
+        - uuid: c6100000c61040008000000000000041
+          name: Estado administrativo IF-MIB
+          mappings:
+            - value: '1'
+              newvalue: Ativo
+            - value: '2'
+              newvalue: Inativo
+            - value: '3'
+              newvalue: Em teste
+        - uuid: c6100000c61040008000000000000042
+          name: Estado operacional IF-MIB
+          mappings:
+            - value: '1'
+              newvalue: Ativo
+            - value: '2'
+              newvalue: Inativo
+            - value: '3'
+              newvalue: Em teste
+            - value: '4'
+              newvalue: Desconhecido
+            - value: '5'
+              newvalue: Dormente
+            - value: '6'
+              newvalue: Não presente
+            - value: '7'
+              newvalue: Camada inferior inativa
