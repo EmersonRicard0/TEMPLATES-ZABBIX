@@ -642,6 +642,36 @@ zabbix_export:
       - tag: scope
         value: aaa-reason
     discovery_rules:
+    - uuid: 25f281bf4f344a08a86b2d2511dc1000
+      name: Optical module temperature discovery
+      type: SNMP_AGENT
+      snmp_oid: 'discovery[{#PORT},1.3.6.1.2.1.47.1.1.1.1.7,{#TEMP},1.3.6.1.4.1.2011.5.25.31.1.1.3.1.5]'
+      key: huawei.ne8k.bng.optical.temperature.discovery
+      delay: 1h
+      filter:
+        evaltype: AND
+        conditions:
+          - macro: '{#PORT}'
+            value: '.+'
+          - macro: '{#TEMP}'
+            value: '^-?[0-9]{1,3}$'
+      item_prototypes:
+        - uuid: 25f281bf4f344a08a86b2d2511dc1001
+          name: 'Optical module {#PORT}: Temperature'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.5.{#SNMPINDEX}]'
+          key: 'huawei.ne8k.bng.optical.temperature[{#SNMPINDEX}]'
+          delay: 5m
+          value_type: FLOAT
+          units: °C
+          preprocessing:
+            - type: MATCHES_REGEX
+              parameters:
+                - '^-?[0-9]{1,3}$'
+              error_handler: DISCARD_VALUE
+          tags:
+            - tag: component
+              value: optical
     - uuid: 6f2ba152fba54905aa13971560b62b52
       name: 'BNG: AAA domain discovery'
       type: DEPENDENT

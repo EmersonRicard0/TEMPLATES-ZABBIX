@@ -9,8 +9,10 @@ Coleção de templates organizada por **fabricante → modelo → versão do Zab
 | [DATACOM](DATACOM/) | [DM4610 OLT](DATACOM/DM4610-OLT/Zabbix-8.0/) | 8.0 | SNMP |
 | [Huawei](HUAWEI/) | [MA5800-X2](HUAWEI/MA5800-X2/Zabbix-7.4/) | 7.4 | SNMP |
 | [Huawei](HUAWEI/) | [NE8K BNG](HUAWEI/NE8K-BNG/Zabbix-7.4/) | 7.4 | SNMP |
+| [Huawei](HUAWEI/) | [NE8000](HUAWEI/NE8000/Zabbix-8.0/) | 8.0 | SNMP |
 | [Huawei](HUAWEI/) | [Módulos de interfaces](HUAWEI/Modulos-Interfaces-SNMP/Zabbix-7.4/) | 7.4 | SNMP |
 | [Huawei](HUAWEI/) | [S6730-H24X6C](HUAWEI/S6730-H24X6C/Zabbix-8.0/) | 8.0 | SNMP |
+| MikroTik | [CCR1036-8G-2S+](MIKROTIK/CCR1036-8G-2SPlus/Zabbix-8.0/) | 8.0 | SNMP |
 | [ZTE](ZTE/) | [ZXA10 C6XX — legado](ZTE/ZXA10-C6XX/Zabbix-7.4/) | 7.4 | SNMP |
 | [ZTE](ZTE/) | [ZXA10 C610](ZTE/ZXA10-C610/Zabbix-8.0/) | 8.0 | SNMP |
 | [Proxmox](PROXMOX/) | Aguardando templates | — | — |

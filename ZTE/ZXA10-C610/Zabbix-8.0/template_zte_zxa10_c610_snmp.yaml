@@ -10,7 +10,7 @@ zabbix_export:
       description: Template autônomo para Zabbix 8.0, validado com coleta numérica de uma ZTE ZXA10 C610 V1.2.2. Monitora disponibilidade, sistema, CPU, memória, fontes, placas, interfaces físicas e contagem de ONUs por PON. OIDs numéricos eliminam a necessidade de MIBs. Nenhum IP ou comunidade SNMP está gravado.
       vendor:
         name: ITManage
-        version: 8.0-1
+        version: 8.0-2
       groups:
         - name: Templates/Network devices
       items:
@@ -197,6 +197,96 @@ zabbix_export:
             - tag: component
               value: sistema
       discovery_rules:
+        - uuid: aa62e489ed534966a4e47076147521ff
+          name: Descoberta de potência óptica RX
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFNAME},1.3.6.1.2.1.31.1.1.1.1,{#POWER},1.3.6.1.4.1.3902.1082.30.40.2.4.1.2]
+          key: zte.c610.optical.rx.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: .+
+              - macro: '{#POWER}'
+                value: ^(?!2147483647$)-?[0-9]+$
+          item_prototypes:
+            - uuid: dcdb2d21d4e94417a6dd67a234840ad1
+              name: 'Interface {#IFNAME}: Potência óptica RX'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.30.40.2.4.1.2.{#SNMPINDEX}]
+              key: zte.c610.optical.rx[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: MATCHES_REGEX
+                  parameters:
+                    - ^(?!2147483647$)-?[0-9]+$
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+        - uuid: f9e90a8020d54bc7baf0962093339adb
+          name: Descoberta de potência óptica TX
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFNAME},1.3.6.1.2.1.31.1.1.1.1,{#POWER},1.3.6.1.4.1.3902.1082.30.40.2.4.1.3]
+          key: zte.c610.optical.tx.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: .+
+              - macro: '{#POWER}'
+                value: ^(?!2147483647$)-?[0-9]+$
+          item_prototypes:
+            - uuid: 9b0a452f36eb4fc0ad4f34d67c888617
+              name: 'Interface {#IFNAME}: Potência óptica TX'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.30.40.2.4.1.3.{#SNMPINDEX}]
+              key: zte.c610.optical.tx[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: dBm
+              preprocessing:
+                - type: MATCHES_REGEX
+                  parameters:
+                    - ^(?!2147483647$)-?[0-9]+$
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+        - uuid: 25f281bf4f344a08a86b2d2511dc5000
+          name: Descoberta de temperatura dos módulos ópticos
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFNAME},1.3.6.1.2.1.31.1.1.1.1,{#TEMP},1.3.6.1.4.1.3902.1082.30.40.2.4.1.8]
+          key: zte.c610.optical.temperature.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: .+
+              - macro: '{#TEMP}'
+                value: ^(?!2147483647$)-?[0-9]+$
+          item_prototypes:
+            - uuid: 25f281bf4f344a08a86b2d2511dc5001
+              name: 'Interface {#IFNAME}: Temperatura do módulo óptico'
+              type: SNMP_AGENT
+              snmp_oid: get[1.3.6.1.4.1.3902.1082.30.40.2.4.1.8.{#SNMPINDEX}]
+              key: zte.c610.optical.temperature[{#SNMPINDEX}]
+              delay: 5m
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: MATCHES_REGEX
+                  parameters:
+                    - ^(?!2147483647$)-?[0-9]+$
+                  error_handler: DISCARD_VALUE
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
         - uuid: c6100000c61040008000000000000011
           name: Descoberta de interfaces de rede
           type: SNMP_AGENT

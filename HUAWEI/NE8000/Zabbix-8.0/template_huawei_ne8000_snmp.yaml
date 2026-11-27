@@ -1,0 +1,666 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 36bff6c29af64692839d077febfc7079
+      name: Templates/Network devices
+  templates:
+    - uuid: 09aa3d8093f547829fdd38d7d758e52e
+      template: Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado
+      name: Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado
+      description: |-
+        Template MVP para Huawei NetEngine 8000 M8 / VRP via SNMPv2. Ajustado sem recovery_expression para compatibilidade de importação.
+        Criado a partir de uma coleta SNMP em um Huawei NetEngine 8000.
+
+        Inclui:
+        - SNMPv2-MIB: sysDescr, sysObjectID, sysName e sysUpTime.
+        - IF-MIB / IF-X-MIB: discovery de interfaces, status, alias, velocidade, tráfego 64 bits, erros e discards.
+        - BGP4-MIB: discovery padrão de peers BGP. No walk inicial veio praticamente vazio; pode não descobrir peers no NE8000/VRP.
+        - ENTITY-MIB: discovery de inventário físico.
+
+        Inclui BGP validado via HUAWEI-BGP-VPN-MIB em .1.3.6.1.4.1.2011.5.25.177.
+        A coleta Huawei Enterprise completa ainda será usada na fase 2 para CPU, memória, ópticos, alarmes Huawei, fans e fontes.
+
+        Observação operacional:
+        A árvore MPLS-L3VPN .1.3.6.1.2.1.10.166 veio muito grande e não foi colocada como discovery ativo para evitar explosão de itens no Zabbix.
+
+
+        Versão unificada final:
+        - Base SNMPv2-MIB.
+        - Discovery de interfaces IF-MIB/IF-X-MIB.
+        - Tráfego 64 bits, erros, discards, status e velocidade.
+        - Discovery de inventário físico ENTITY-MIB.
+        - BGP Huawei validado via HUAWEI-BGP-VPN-MIB com nome identificado por VRF + AS + peer.
+        - Discovery BGP4-MIB padrão removido para evitar regra vazia no NE8000/VRP.
+
+        Inclui contadores de tráfego IPv4/IPv6 da IP-MIB e descoberta opcional de OIDs brutos por ramo.
+      groups:
+        - name: Templates/Network devices
+      items:
+        - uuid: e44fdf70242c4767845d5556b26d3d47
+          name: System description
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.1.0
+          key: system.descr[sysDescr.0]
+          delay: 1h
+          history: 30d
+          value_type: TEXT
+          description: sysDescr.0 - descrição, modelo e versão do VRP.
+        - uuid: 462677f79ad24fea810fb745b1e0833f
+          name: System name
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.5.0
+          key: system.name[sysName.0]
+          delay: 5m
+          history: 30d
+          value_type: CHAR
+          description: sysName.0 - hostname do equipamento.
+        - uuid: c6fde622687c4e98b7cfbbfbf7930c53
+          name: System object ID
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.2.0
+          key: system.objectid[sysObjectID.0]
+          delay: 1h
+          history: 30d
+          value_type: CHAR
+          description: sysObjectID.0.
+        - uuid: 540859bf41e7487d8d75bcaccfaa4af6
+          name: System uptime
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.3.0
+          key: system.uptime[sysUpTime.0]
+          history: 30d
+          units: uptime
+          description: sysUpTime.0 convertido de centésimos de segundo para segundos.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+        - uuid: bf2c605b20714e478f9dd67dc2769acb
+          name: 'IPv4 system: Bits received'
+          type: SNMP_AGENT
+          key: huawei.ip.system.in[1]
+          snmp_oid: .1.3.6.1.2.1.4.31.1.1.6.1
+          delay: 1m
+          value_type: FLOAT
+          units: bps
+          history: 30d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+            - type: MULTIPLIER
+              parameters:
+                - '8'
+        - uuid: 34e1fae30dcd46a18c391dc05a076939
+          name: 'IPv4 system: Bits sent'
+          type: SNMP_AGENT
+          key: huawei.ip.system.out[1]
+          snmp_oid: .1.3.6.1.2.1.4.31.1.1.33.1
+          delay: 1m
+          value_type: FLOAT
+          units: bps
+          history: 30d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+            - type: MULTIPLIER
+              parameters:
+                - '8'
+        - uuid: 58ed47659b3745f78ca96d4de06d3b2b
+          name: 'IPv6 system: Bits received'
+          type: SNMP_AGENT
+          key: huawei.ip.system.in[2]
+          snmp_oid: .1.3.6.1.2.1.4.31.1.1.6.2
+          delay: 1m
+          value_type: FLOAT
+          units: bps
+          history: 30d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+            - type: MULTIPLIER
+              parameters:
+                - '8'
+        - uuid: 460646e505254f3480f0457d3235e5b0
+          name: 'IPv6 system: Bits sent'
+          type: SNMP_AGENT
+          key: huawei.ip.system.out[2]
+          snmp_oid: .1.3.6.1.2.1.4.31.1.1.33.2
+          delay: 1m
+          value_type: FLOAT
+          units: bps
+          history: 30d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+            - type: MULTIPLIER
+              parameters:
+                - '8'
+        - uuid: 14bc7e344bd4448d812283c7d72fad27
+          name: SNMP raw subtree walk
+          type: SNMP_AGENT
+          key: huawei.snmp.raw.walk
+          snmp_oid: walk[{$NE8000.SNMP.WALK.ROOT}]
+          value_type: TEXT
+          history: '0'
+          delay: 1h
+          status: DISABLED
+          description: Ative após selecionar o ramo. Tabelas de rotas podem criar muitos itens.
+      discovery_rules:
+        - uuid: 25f281bf4f344a08a86b2d2511dc0000
+          name: Optical module temperature discovery
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#PORT},1.3.6.1.2.1.47.1.1.1.1.7,{#TEMP},1.3.6.1.4.1.2011.5.25.31.1.1.3.1.5]'
+          key: huawei.ne8000.optical.temperature.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#PORT}'
+                value: '.+'
+              - macro: '{#TEMP}'
+                value: '^-?[0-9]{1,3}$'
+          item_prototypes:
+            - uuid: 25f281bf4f344a08a86b2d2511dc0001
+              name: 'Optical module {#PORT}: Temperature'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.2011.5.25.31.1.1.3.1.5.{#SNMPINDEX}]'
+              key: 'huawei.ne8000.optical.temperature[{#SNMPINDEX}]'
+              delay: 5m
+              value_type: FLOAT
+              units: °C
+              preprocessing:
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]{1,3}$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: optical
+        - uuid: 09b6a0daded24ff1b70a27d6693e6007
+          name: Physical entity discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#ENTDESCR},.1.3.6.1.2.1.47.1.1.1.1.2,{#ENTCLASS},.1.3.6.1.2.1.47.1.1.1.1.5,{#ENTNAME},.1.3.6.1.2.1.47.1.1.1.1.7,{#ENTSERIAL},.1.3.6.1.2.1.47.1.1.1.1.11,{#ENTMODEL},.1.3.6.1.2.1.47.1.1.1.1.13]
+          key: entity.physical.discovery
+          delay: 6h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#ENTCLASS}'
+                value: '{$ENT.PHYSICAL.CLASS.MATCHES}'
+          item_prototypes:
+            - uuid: d815eab9a6154b309882a2806d9b84fe
+              name: 'Entity {#ENTNAME}: Class'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.47.1.1.1.1.5.{#SNMPINDEX}
+              key: entity.physical.class[{#SNMPINDEX}]
+              delay: 6h
+              history: 30d
+              valuemap:
+                name: ENTITY-MIB::entPhysicalClass
+            - uuid: 57d77e4a08e3452e98e58fb5616a9a82
+              name: 'Entity {#ENTNAME}: Description'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.47.1.1.1.1.2.{#SNMPINDEX}
+              key: entity.physical.descr[{#SNMPINDEX}]
+              delay: 6h
+              history: 30d
+              value_type: CHAR
+            - uuid: 44f40d9bf32940a28df13a50ce76d40c
+              name: 'Entity {#ENTNAME}: Model'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.47.1.1.1.1.13.{#SNMPINDEX}
+              key: entity.physical.model[{#SNMPINDEX}]
+              delay: 6h
+              history: 30d
+              value_type: CHAR
+            - uuid: 2c3f8cb3e13f46cf8fa14b808e901b84
+              name: 'Entity {#ENTNAME}: Name'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.47.1.1.1.1.7.{#SNMPINDEX}
+              key: entity.physical.name[{#SNMPINDEX}]
+              delay: 6h
+              history: 30d
+              value_type: CHAR
+            - uuid: ac7747988c3b4d67812646fba4b2e44c
+              name: 'Entity {#ENTNAME}: Serial number'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.47.1.1.1.1.11.{#SNMPINDEX}
+              key: entity.physical.serial[{#SNMPINDEX}]
+              delay: 6h
+              history: 30d
+              value_type: CHAR
+        - uuid: c8a4360fdda743f6be532aaff46fb1c1
+          name: Huawei BGP peers discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#HWBGPPEERADDR},.1.3.6.1.4.1.2011.5.25.177.1.1.2.1.4,{#HWBGPPEERAS},.1.3.6.1.4.1.2011.5.25.177.1.1.2.1.2,{#HWBGPVRF},.1.3.6.1.4.1.2011.5.25.177.1.1.1.1.6]
+          key: huawei.bgp.peer.discovery
+          delay: 5m
+          description: |
+            Discovery BGP Huawei validado no NE8000/VRP.
+            Usa endereço do peer, remote AS e VRF como macros LLD para melhorar a identificação dos itens.
+
+            OIDs:
+            - Peer address: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.4
+            - Peer state: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.5
+            - Remote AS: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.2
+            - VRF: .1.3.6.1.4.1.2011.5.25.177.1.1.1.1.6
+            - Established transitions: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.6
+            - Established time: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.7
+          item_prototypes:
+            - uuid: ce416f75faa74473adf3e0658642f6c1
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: Established time'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.7.{#SNMPINDEX}
+              key: huawei.bgp.peer.established_time[{#SNMPINDEX}]
+              history: 30d
+              units: uptime
+            - uuid: 753506628bd347fe9cf74cd8f968516a
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: Established transitions'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.6.{#SNMPINDEX}
+              key: huawei.bgp.peer.established_transitions[{#SNMPINDEX}]
+              delay: 5m
+              history: 30d
+            - uuid: 589bead7d7194d0c99e47d087ca96d3d
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: Remote address'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.4.{#SNMPINDEX}
+              key: huawei.bgp.peer.remote_addr[{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              value_type: CHAR
+            - uuid: 19a1a036d3214380b3f1cd95ab6ca75f
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: Remote AS'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.2.{#SNMPINDEX}
+              key: huawei.bgp.peer.remote_as[{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+            - uuid: 1c52a3d89743455aa4710243af098cd3
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: State'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.2.1.5.{#SNMPINDEX}
+              key: huawei.bgp.peer.state[{#SNMPINDEX}]
+              history: 30d
+              description: 6 = established.
+              valuemap:
+                name: BGP4-MIB::bgpPeerState
+              trigger_prototypes:
+                - uuid: d8b6b79f5d194d3caef00db0e14ac410
+                  expression: last(/Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado/huawei.bgp.peer.state[{#SNMPINDEX}])<>6
+                  name: Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR} is not established
+                  status: DISABLED
+                  priority: HIGH
+                  description: Trigger desabilitada no template consolidado para implantação controlada. Ative após validar quais peers devem gerar incidente.
+            - uuid: fa21ab3cadb74032901864d99fe6b491
+              name: 'Huawei BGP [{#HWBGPVRF}] AS{#HWBGPPEERAS} {#HWBGPPEERADDR}: VRF'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.4.1.2011.5.25.177.1.1.1.1.6.{#SNMPINDEX}
+              key: huawei.bgp.peer.vrf[{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              value_type: CHAR
+        - uuid: e7044ca725bf45bf94efaa1e90dee79e
+          name: Network interfaces discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IFNAME},.1.3.6.1.2.1.31.1.1.1.1,{#IFDESCR},.1.3.6.1.2.1.2.2.1.2,{#IFALIAS},.1.3.6.1.2.1.31.1.1.1.18,{#IFTYPE},.1.3.6.1.2.1.2.2.1.3,{#IFADMINSTATUS},.1.3.6.1.2.1.2.2.1.7,{#IFOPERSTATUS},.1.3.6.1.2.1.2.2.1.8]
+          key: net.if.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#IFNAME}'
+                value: '{$IFNAME.MATCHES}'
+              - macro: '{#IFNAME}'
+                value: '{$IFNAME.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+          item_prototypes:
+            - uuid: afe395017f35489e971c82347a042c85
+              name: 'Interface {#IFNAME}: Alias'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.31.1.1.1.18.{#SNMPINDEX}
+              key: net.if.alias[ifAlias.{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+            - uuid: a2133bb2a35e423f8922d4cfb10afb3d
+              name: 'Interface {#IFNAME}: Description'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.2.{#SNMPINDEX}
+              key: net.if.descr[ifDescr.{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+            - uuid: 94e50620e3354452a92fbd67a17bef35
+              name: 'Interface {#IFNAME}: Inbound discards'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.13.{#SNMPINDEX}
+              key: net.if.discards[ifInDiscards.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: '!discards/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+            - uuid: aa3e9a10e3a44e7791501accf8891fbd
+              name: 'Interface {#IFNAME}: Outbound discards'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.19.{#SNMPINDEX}
+              key: net.if.discards[ifOutDiscards.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: '!discards/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+            - uuid: 181916f0f8c4469385f7ba0902f0f9b9
+              name: 'Interface {#IFNAME}: Inbound errors'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.14.{#SNMPINDEX}
+              key: net.if.errors[ifInErrors.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: '!errors/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              trigger_prototypes:
+                - uuid: d2c3c4fb45ee4b56b0de19b7cc979a49
+                  expression: min(/Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado/net.if.errors[ifInErrors.{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN}
+                  name: Interface {#IFNAME} has inbound errors
+                  status: DISABLED
+                  priority: WARNING
+                  description: Trigger desabilitada por padrão para evitar ruído inicial.
+            - uuid: 5579ec131fdb43e5ad9a9149c56f0d72
+              name: 'Interface {#IFNAME}: Outbound errors'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.20.{#SNMPINDEX}
+              key: net.if.errors[ifOutErrors.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: '!errors/s'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+              trigger_prototypes:
+                - uuid: b1a9144ac6cb4e82ba7f8512a38b444f
+                  expression: min(/Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado/net.if.errors[ifOutErrors.{#SNMPINDEX}],5m)>{$IF.ERRORS.WARN}
+                  name: Interface {#IFNAME} has outbound errors
+                  status: DISABLED
+                  priority: WARNING
+                  description: Trigger desabilitada por padrão para evitar ruído inicial.
+            - uuid: b717df7576a9460abad8e734a2c13957
+              name: 'Interface {#IFNAME}: Bits received'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.31.1.1.1.6.{#SNMPINDEX}
+              key: net.if.in[ifHCInOctets.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+            - uuid: 7bfb02aeb0b54304bffa5e45893352ff
+              name: 'Interface {#IFNAME}: Name'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.31.1.1.1.1.{#SNMPINDEX}
+              key: net.if.name[ifName.{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              value_type: CHAR
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1d
+            - uuid: f7fb3f9365f94e248ba85b71322ccb6d
+              name: 'Interface {#IFNAME}: Bits sent'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.31.1.1.1.10.{#SNMPINDEX}
+              key: net.if.out[ifHCOutOctets.{#SNMPINDEX}]
+              history: 30d
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+            - uuid: 6e9ecde29bd8448aa934e62381ffd596
+              name: 'Interface {#IFNAME}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.31.1.1.1.15.{#SNMPINDEX}
+              key: net.if.speed[ifHighSpeed.{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+              units: bps
+              description: ifHighSpeed vem em Mbps. Multiplicado por 1.000.000 para bps.
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '1000000'
+            - uuid: 6d72e5f10af741f8ab4818ddcc498b0a
+              name: 'Interface {#IFNAME}: Admin status'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.7.{#SNMPINDEX}
+              key: net.if.status[ifAdminStatus.{#SNMPINDEX}]
+              history: 30d
+              valuemap:
+                name: IF-MIB::ifAdminStatus
+            - uuid: fd2b2c2555534fa1971df14821aae31e
+              name: 'Interface {#IFNAME}: Operational status'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.8.{#SNMPINDEX}
+              key: net.if.status[ifOperStatus.{#SNMPINDEX}]
+              history: 30d
+              valuemap:
+                name: IF-MIB::ifOperStatus
+            - uuid: a3da9acae6654a84ac96b0e01560ae9d
+              name: 'Interface {#IFNAME}: Type'
+              type: SNMP_AGENT
+              snmp_oid: .1.3.6.1.2.1.2.2.1.3.{#SNMPINDEX}
+              key: net.if.type[ifType.{#SNMPINDEX}]
+              delay: 1h
+              history: 30d
+          trigger_prototypes:
+            - uuid: a647722ba2f14a93a330e3cb31456ef1
+              expression: last(/Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado/net.if.status[ifOperStatus.{#SNMPINDEX}])=2 and last(/Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado/net.if.status[ifAdminStatus.{#SNMPINDEX}])=1
+              name: Interface {#IFNAME} is down
+              priority: AVERAGE
+              description: Interface está operacionalmente down enquanto administrativamente up.
+          graph_prototypes:
+            - uuid: 56327cc2ce5c4ff8b77b530b0f89d390
+              name: 'Interface {#IFNAME}: Traffic'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado
+                    key: net.if.in[ifHCInOctets.{#SNMPINDEX}]
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: Template emerson.ricardo Huawei NE8000 M8 VRP SNMP Unificado
+                    key: net.if.out[ifHCOutOctets.{#SNMPINDEX}]
+        - uuid: c7cb832fb58c4549871a25512215674e
+          name: IPv4 interface traffic discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IPOCTETS},.1.3.6.1.2.1.4.31.3.1.6.1]
+          key: huawei.ip.interface.discovery[1]
+          delay: 1h
+          item_prototypes:
+            - uuid: e14c1d57466b4f6b870964cd04b7ece7
+              name: 'Interface IPv4 ifIndex {#SNMPINDEX}: Bits received'
+              type: SNMP_AGENT
+              key: huawei.ip.interface.in[1,{#SNMPINDEX}]
+              snmp_oid: .1.3.6.1.2.1.4.31.3.1.6.1.{#SNMPINDEX}
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              history: 30d
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+            - uuid: d9b617cd170d42688146997ec461781b
+              name: 'Interface IPv4 ifIndex {#SNMPINDEX}: Bits sent'
+              type: SNMP_AGENT
+              key: huawei.ip.interface.out[1,{#SNMPINDEX}]
+              snmp_oid: .1.3.6.1.2.1.4.31.3.1.33.1.{#SNMPINDEX}
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              history: 30d
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+        - uuid: 662a9bffec3a4d128e41077c8ac2ff85
+          name: IPv6 interface traffic discovery
+          type: SNMP_AGENT
+          snmp_oid: discovery[{#IPOCTETS},.1.3.6.1.2.1.4.31.3.1.6.2]
+          key: huawei.ip.interface.discovery[2]
+          delay: 1h
+          item_prototypes:
+            - uuid: 83185a9414524b8f88097bb9ad3cc787
+              name: 'Interface IPv6 ifIndex {#SNMPINDEX}: Bits received'
+              type: SNMP_AGENT
+              key: huawei.ip.interface.in[2,{#SNMPINDEX}]
+              snmp_oid: .1.3.6.1.2.1.4.31.3.1.6.2.{#SNMPINDEX}
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              history: 30d
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+            - uuid: 0a33ab0e0da94c978e18f0285fc1979a
+              name: 'Interface IPv6 ifIndex {#SNMPINDEX}: Bits sent'
+              type: SNMP_AGENT
+              key: huawei.ip.interface.out[2,{#SNMPINDEX}]
+              snmp_oid: .1.3.6.1.2.1.4.31.3.1.33.2.{#SNMPINDEX}
+              delay: 1m
+              value_type: FLOAT
+              units: bps
+              history: 30d
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+        - uuid: ee5f73be5995485c8d3955a62b2fa074
+          name: SNMP raw OID discovery
+          type: DEPENDENT
+          key: huawei.snmp.raw.discovery
+          master_item:
+            key: huawei.snmp.raw.walk
+          preprocessing:
+            - type: SNMP_WALK_TO_JSON
+              parameters:
+                - '{#SNMPVALUE}'
+                - '{$NE8000.SNMP.WALK.ROOT}'
+                - '0'
+          item_prototypes:
+            - uuid: 01c1ba4ceb394e288adece17b94deb06
+              name: SNMP {$NE8000.SNMP.WALK.ROOT}.{#SNMPINDEX}
+              type: DEPENDENT
+              key: huawei.snmp.raw.oid[{$NE8000.SNMP.WALK.ROOT},{#SNMPINDEX}]
+              master_item:
+                key: huawei.snmp.raw.walk
+              value_type: TEXT
+              history: 1d
+              preprocessing:
+                - type: SNMP_WALK_VALUE
+                  parameters:
+                    - '{$NE8000.SNMP.WALK.ROOT}.{#SNMPINDEX}'
+                    - '0'
+                  error_handler: DISCARD_VALUE
+      macros:
+        - macro: '{$ENT.PHYSICAL.CLASS.MATCHES}'
+          value: ^(3|6|7|8|9|11)$
+          description: 'Classes ENTITY-MIB descobertas: chassis, powerSupply, fan, sensor, module, stack.'
+        - macro: '{$IF.ERRORS.WARN}'
+          value: '1'
+          description: Erros por segundo para alertar em interface. Trigger vem desabilitada por padrão.
+        - macro: '{$IFNAME.MATCHES}'
+          value: ^.*$
+          description: Regex de interfaces que devem ser descobertas.
+        - macro: '{$IFNAME.NOT_MATCHES}'
+          value: (^NULL|^InLoopBack|^LoopBack|^Virtual-Template|^VT|^Mp-group)
+          description: Regex de interfaces ignoradas na descoberta.
+        - macro: '{$NE8000.SNMP.WALK.ROOT}'
+          value: .1.3.6.1.2.1.1
+          description: Subárvore numérica do inventário SNMP. Selecione um ramo por vez.
+      valuemaps:
+        - uuid: 5eab3294d5234365bdfba2811650755b
+          name: BGP4-MIB::bgpPeerState
+          mappings:
+            - value: '1'
+              newvalue: idle
+            - value: '2'
+              newvalue: connect
+            - value: '3'
+              newvalue: active
+            - value: '4'
+              newvalue: opensent
+            - value: '5'
+              newvalue: openconfirm
+            - value: '6'
+              newvalue: established
+        - uuid: 8e062e823b7240e6954cd6b142a70184
+          name: ENTITY-MIB::entPhysicalClass
+          mappings:
+            - value: '1'
+              newvalue: other
+            - value: '2'
+              newvalue: unknown
+            - value: '3'
+              newvalue: chassis
+            - value: '4'
+              newvalue: backplane
+            - value: '5'
+              newvalue: container
+            - value: '6'
+              newvalue: powerSupply
+            - value: '7'
+              newvalue: fan
+            - value: '8'
+              newvalue: sensor
+            - value: '9'
+              newvalue: module
+            - value: '10'
+              newvalue: port
+            - value: '11'
+              newvalue: stack
+            - value: '12'
+              newvalue: cpu
+        - uuid: 1794ce7ecc4c42668d7f6c5bd4041fff
+          name: IF-MIB::ifAdminStatus
+          mappings:
+            - value: '1'
+              newvalue: up
+            - value: '2'
+              newvalue: down
+            - value: '3'
+              newvalue: testing
+        - uuid: d769b6cfc2fa4ad79457d36f4ecdb00b
+          name: IF-MIB::ifOperStatus
+          mappings:
+            - value: '1'
+              newvalue: up
+            - value: '2'
+              newvalue: down
+            - value: '3'
+              newvalue: testing
+            - value: '4'
+              newvalue: unknown
+            - value: '5'
+              newvalue: dormant
+            - value: '6'
+              newvalue: notPresent
+            - value: '7'
+              newvalue: lowerLayerDown
